@@ -31,7 +31,8 @@ const NavBar = () => {
         <Link
           to="/"
           onClick={() => {
-            scrollTo(0, 0), setIsOpen(false);
+            scrollTo(0, 0);
+            setIsOpen(false);
           }}
         >
           Home
@@ -39,7 +40,8 @@ const NavBar = () => {
         <Link
           to="/movies"
           onClick={() => {
-            scrollTo(0, 0), setIsOpen(false);
+            scrollTo(0, 0);
+            setIsOpen(false);
           }}
         >
           Movies
@@ -47,7 +49,8 @@ const NavBar = () => {
         <Link
           to="/"
           onClick={() => {
-            scrollTo(0, 0), setIsOpen(false);
+            scrollTo(0, 0);
+            setIsOpen(false);
           }}
         >
           Theaters
@@ -55,7 +58,8 @@ const NavBar = () => {
         <Link
           to="/"
           onClick={() => {
-            scrollTo(0, 0), setIsOpen(false);
+            scrollTo(0, 0);
+            setIsOpen(false);
           }}
         >
           Releases
@@ -63,7 +67,8 @@ const NavBar = () => {
         <Link
           to="/favorite"
           onClick={() => {
-            scrollTo(0, 0), setIsOpen(false);
+            scrollTo(0, 0);
+            setIsOpen(false);
           }}
         >
           Favorites
