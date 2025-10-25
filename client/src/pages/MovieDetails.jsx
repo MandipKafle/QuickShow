@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { dummyDateTimeData, dummyShowsData } from "../assets/assets";
 import BlurCircle from "../components/BlurCircle";
 import { HeartIcon, PlayCircle, StarIcon } from "lucide-react";
@@ -19,6 +19,8 @@ const MovieDetails = () => {
   useEffect(() => {
     getShow();
   }, [id]);
+
+  const navigate = useNavigate();
   return show ? (
     <div className="px-6 md:px-16 lg:px-40 pt-30 md:pt-50">
       <div className="flex flex-col md:flex-row gap-8 max-w-6xl mx-auto">
@@ -87,7 +89,13 @@ const MovieDetails = () => {
         ))}
       </div>
       <div className="flex justify-center mt-20">
-        <button className="px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-md font-medium cursor-pointer">
+        <button
+          onClick={() => {
+            navigate("/movies");
+            scrollTo(0, 0);
+          }}
+          className="px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-md font-medium cursor-pointer"
+        >
           Show More
         </button>
       </div>
