@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react"; // ✅ Added useState
 import { useNavigate, useParams } from "react-router-dom";
-import { dummyDateTimeData, dummyShowsData } from "../assets/assets";
+import { assets, dummyDateTimeData, dummyShowsData } from "../assets/assets";
 import Loading from "../components/Loading";
 import { Clock } from "lucide-react"; // ✅ lucide-react uses named exports (no “Icon” suffix)
 import isoTimeFormat from "../lib/isoTimeFormat";
+import BlurCircle from "../components/BlurCircle";
 
 const SeatLayout = () => {
   const { id, date } = useParams();
@@ -52,7 +53,13 @@ const SeatLayout = () => {
       </div>
 
       {/* Seat Layout */}
-      <div></div>
+      <div className="relative flex-1 flex flex-col items-center max-md:mt-16">
+        <BlurCircle top="-100px" left="100px" />
+        <BlurCircle top="0px" right="0px" />
+        <h1 className="text-2xl font-semibold mb-4">Select Your Seat</h1>
+        <img src={assets.screenImage} alt="screen" />
+        <p className="text-gray-400 text-sm mb-6">SCREEN SIDE</p>
+      </div>
     </div>
   ) : (
     <Loading />
