@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react"; // ✅ Added useState
 import { useNavigate, useParams } from "react-router-dom";
 import { assets, dummyDateTimeData, dummyShowsData } from "../assets/assets";
 import Loading from "../components/Loading";
-import { Clock } from "lucide-react"; // ✅ lucide-react uses named exports (no “Icon” suffix)
+import { ArrowRight, Clock } from "lucide-react"; // ✅ lucide-react uses named exports (no “Icon” suffix)
 import isoTimeFormat from "../lib/isoTimeFormat";
 import BlurCircle from "../components/BlurCircle";
 import toast from "react-hot-toast";
@@ -111,6 +111,13 @@ const SeatLayout = () => {
             ))}
           </div>
         </div>
+
+        <button
+          className="flex items-center gap-1 mt-20 px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer active:scale-95"
+          onClick={() => navigate("/my-bookings")}
+        >
+          Proceed to Checkout <ArrowRight strokeWidth={3} className="w-4 h-4" />
+        </button>
       </div>
     </div>
   ) : (
