@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from "react";
 import Loading from "../../components/Loading";
 import Title from "../../components/admin/Title";
-import { StarIcon } from "lucide-react";
+import { CheckIcon, StarIcon } from "lucide-react";
 import { dummyShowsData } from "../../assets/assets";
+import { kConverter } from "../../lib/kConverter";
 
 const AddShows = () => {
   const currency = import.meta.env.VITE_CURRENCY;
 
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
-  const [selectedMovies, setSelectedMovies] = useState(null);
+  const [selectedMovie, setSelectedMovie] = useState(null);
   const [dateTimeSection, setDateTimeSection] = useState({});
   const [dateTimeInput, setDateTimeInput] = useState("");
   const [showPrice, setshowPrice] = useState("");
@@ -31,6 +32,7 @@ const AddShows = () => {
             <div
               key={movies.id}
               className={`relative max-w-40 cursor-pointer group-hover:not-hover:opacity-40 hover:-translate-y-1 transition duration-300`}
+              onClick={() => setSelectedMovie(movies.id)}
             >
               <div className="relative rounded-lg overflow-hidden">
                 <img
@@ -43,9 +45,18 @@ const AddShows = () => {
                     <StarIcon className="w-4 h-4 text-primary fill-primary" />
                     {movies.vote_average.toFixed(1)}
                   </p>
-                  <p className="text-gray-300">{movies.vote_count}Votes</p>
+                  <p className="text-gray-300">
+                    {kConverter(movies.vote_count)}Votes
+                  </p>
                 </div>
               </div>
+              {selectedMovie === movies.id && (
+                <div className="absolute top-2 right-2 flex items-center justify-center bg-primary h-6 w-6 rounded">
+                  <CheckIcon className="w-4 h-4 text-white" strokeWidth={2.5} />
+                </div>
+              )}
+              <p className="font-medium truncate">{movies.title}</p>
+              <p className="text-gray-400 text-sm">{movies.release_date}</p>
             </div>
           ))}
         </div>
