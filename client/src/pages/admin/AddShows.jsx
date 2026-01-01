@@ -10,12 +10,40 @@ const AddShows = () => {
 
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
   const [selectedMovie, setSelectedMovie] = useState(null);
-  const [dateTimeSection, setDateTimeSection] = useState({});
+  const [dateTimeSelection, setDateTimeSelection] = useState({});
   const [dateTimeInput, setDateTimeInput] = useState("");
   const [showPrice, setshowPrice] = useState("");
 
   const fetchNowPlayingMovies = async () => {
     setNowPlayingMovies(dummyShowsData);
+  };
+
+  const handleDateTimeAdd = () => {
+    if (!dateTimeInput) return;
+    const [date, time] = dateTimeInput.split("T");
+    if (!date || !time) return;
+
+    setDateTimeSelection((prev) => {
+      const times = prev[date] || [];
+      if (!times.includes(time)) {
+        return { ...prev, [date]: [...times, time] };
+      }
+      return prev;
+    });
+  };
+
+  const handleRemoveTime = (date, time) => {
+    setDateTimeSelection((prev) => {
+      const filteredTimes = prev[date].filter((t) => t !== time);
+      if (filteredTimes.length === 0) {
+        const { [date]: _, ...rest } = prev;
+        return rest;
+      }
+      return {
+        ...prev,
+        [date]: filteredTimes,
+      };
+    });
   };
 
   useEffect(() => {
@@ -59,6 +87,43 @@ const AddShows = () => {
               <p className="text-gray-400 text-sm">{movies.release_date}</p>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Show Price Input */}
+      <div className="mt-8">
+        <label className="block texr-sm font-medium mb-2">Show Price</label>
+        <div className="inline-flex items-center gap-2 border border-gray-600 px-3 py-2 rounded-md">
+          <p className="text-gray-400 text-sm">{currency}</p>
+          <input
+            type="number"
+            min={0}
+            value={showPrice}
+            onChange={(e) => setshowPrice(e.target.value)}
+            placeholder="Enter Show Price"
+            className="outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Date and time selection */}
+      <div className="mt-6">
+        <label className="block text-sm font-medium mb-2">
+          Select Date & Time
+        </label>
+        <div className="inline-flex gap-5 border border-gray-600 p-1 pl-3 rounded-lg">
+          <input
+            type="datetime-local"
+            value={dateTimeInput}
+            onChange={(e) => setDateTimeInput(e.target.value)}
+            className="outline-none rounded-md"
+          />
+          <button
+            onClick={handleDateTimeAdd}
+            className="bg-primary/80 text-white px-3 py-2 text-sm rounded-lg hover:bg-primary cursor-pointer"
+          >
+            Add Time
+          </button>
         </div>
       </div>
     </>
