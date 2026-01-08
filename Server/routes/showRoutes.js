@@ -1,5 +1,6 @@
 import express from "express";
 import { getNowPlayingMovies } from "../controllers/showController.js";
+// import axios from "axios";
 
 const showRouter = express.Router();
 

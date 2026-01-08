@@ -6,6 +6,7 @@ import { clerkMiddleware } from "@clerk/express";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js";
 import showRouter from "./routes/showRoutes.js";
+// import axios from "axios";
 
 const app = express();
 const port = 3000;
