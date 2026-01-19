@@ -18,5 +18,5 @@ const movieSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-const movie = mongoose.model("Movie", movieSchema);
-export default movie;
+const Movie = mongoose.model("Movie", movieSchema);
+export default Movie;
