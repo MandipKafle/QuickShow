@@ -1,5 +1,5 @@
 import Booking from "../models/booking.js";
-import Show from "../models/show";
+import Show from "../models/show.js";
 import User from "../models/user.js";
 
 //API to check if user is admin

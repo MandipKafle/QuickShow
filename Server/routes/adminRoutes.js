@@ -4,6 +4,7 @@ import {
   getAllBookings,
   getAllShows,
   getDashboardData,
+  isAdmin,
 } from "../controllers/adminController.js";
 
 const adminRouter = express.Router();
