@@ -46,12 +46,29 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  const fetchFavouriteMovies = async () => {
+    try {
+      const { data } = await axios.get("/api/user/favourites", {
+        headers: { Authorization: `Bearer ${await getToken()}` },
+      });
+
+      if (data.success) {
+        setFavouriteMovies(data.movies);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   useEffect(() => {
     fetchShows();
   }, []);
   useEffect(() => {
     if (user) {
       fetchIsAdmin();
+      fetchFavouriteMovies();
     }
   }, [user]);
   const value = { axios };
