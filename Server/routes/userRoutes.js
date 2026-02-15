@@ -3,7 +3,7 @@ import {
   getFavorites,
   getUserBookings,
   updateFavourite,
-} from "../controllers/userController";
+} from "../controllers/userController.js";
 
 const userRouter = express.Router();
 
