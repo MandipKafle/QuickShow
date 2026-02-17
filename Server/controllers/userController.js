@@ -21,7 +21,7 @@ export const getUserBookings = async (req, res) => {
 
 //API Controller function to update fav movie in clerk user metadata
 
-export const updateFavourite = async (req, res) => {
+export const updateFavorite = async (req, res) => {
   try {
     const { movieId } = req.body;
     const userId = req.auth().userId;
