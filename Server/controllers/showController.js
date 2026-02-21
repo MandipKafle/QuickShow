@@ -63,7 +63,7 @@ export const addShow = async (req, res) => {
         backdrop_path:
           movieApiData.backdrop_path ?? movieApiData.poster_path ?? "",
         genres: movieApiData.genres,
-        cast: movieCreditsData.cast,
+        casts: movieCreditsData.cast,
         release_date: movieApiData.release_date,
         original_language: movieApiData.original_language,
         tagline: movieApiData.tagline || "",
