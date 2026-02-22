@@ -41,9 +41,10 @@ export const createBooking = async (req, res) => {
       show: showId,
       amount: showData.showPrice * selectedSeats.length,
       bookedSeats: selectedSeats,
+      isPaid: false,
     });
 
-    selectedSeats.map(() => {
+    selectedSeats.forEach((seat) => {
       showData.occupiedSeats[seat] = userId;
     });
 
@@ -59,7 +60,7 @@ export const createBooking = async (req, res) => {
   }
 };
 
-export const getOccupiedSeats = async () => {
+export const getOccupiedSeats = async (req, res) => {
   try {
     const { showId } = req.params;
     const showData = await Show.findById(showId);
