@@ -1,6 +1,8 @@
+import { inngest } from "../inngest/index.js";
 import Booking from "../models/booking.js";
 import Show from "../models/show.js";
-import stripe from "stripe";
+import Stripe from "stripe";
+const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 //Function to check availability of selected seats for a movie
 const checkSeatsAvailability = async (showId, selectedSeats) => {
@@ -84,7 +86,7 @@ export const createBooking = async (req, res) => {
     await booking.save();
 
     //Run Inngest scheduler function to check payment status after 10 minutes
-    await inngest.sent({
+    await inngest.send({
       name: "app/checkPayment",
       data: {
         bookingId: booking._id.toString(),
