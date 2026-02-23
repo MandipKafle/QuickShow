@@ -40,7 +40,7 @@ export const getAllShows = async (req, res) => {
       .sort({ showDateTime: 1 });
     res.json({ success: true, shows });
   } catch (error) {
-    console.log(erroe);
+    console.log(error);
     res.json({ success: false, message: error.message });
   }
 };
