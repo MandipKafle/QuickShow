@@ -56,7 +56,6 @@ const MyBookings = () => {
               src={image_base_url + item.show.movie.poster_path}
               alt=""
               className="w-36 h-24 object-cover object-bottom rounded-md flex-shrink-0"
-              flex-shrink-0
             />
             <div className="flex flex-col justify-center">
               {" "}
