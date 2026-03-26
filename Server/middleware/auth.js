@@ -1,10 +1,15 @@
 import { clerkClient } from "@clerk/express";
 
+export const isAdminUser = async (userId) => {
+  const user = await clerkClient.users.getUser(userId);
+  return user.privateMetadata.role === "admin";
+};
+
 export const protectAdmin = async (req, res, next) => {
   try {
     const { userId } = req.auth();
-    const user = await clerkClient.users.getUser(userId);
-    if (user.privateMetadata.role !== "admin") {
+    const isAdmin = await isAdminUser(userId);
+    if (!isAdmin) {
       return res.json({ success: false, message: "Not Authorized" });
     }
 

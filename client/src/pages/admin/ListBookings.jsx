@@ -3,11 +3,11 @@ import { dummyBookingData } from "../../assets/assets";
 import Loading from "../../components/Loading";
 import Title from "../../components/admin/Title";
 import { dateFormat } from "../../lib/dateFormat";
+import formatCurrency from "../../lib/formatCurrency";
 import { useAppContext } from "../../context/AppContext";
 
 const ListBookings = () => {
   const { axios, getToken, user } = useAppContext();
-  const currency = import.meta.env.VITE_CURRENCY;
   const [bookings, setBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -66,7 +66,7 @@ const ListBookings = () => {
                     : "N/A"}
                 </td>
                 <td className="p-2">
-                  {currency} {item.amount ?? "0"}
+                  {formatCurrency(item.amount ?? 0)}
                 </td>
               </tr>
             ))}

@@ -26,13 +26,18 @@ export const AppProvider = ({ children }) => {
       const { data } = await axios.get("/api/admin/is-admin", {
         headers: { Authorization: `Bearer ${await getToken()}` },
       });
-      setIsAdmin(data.isAdmin);
+      setIsAdmin(Boolean(data.isAdmin));
 
       if (!data.isAdmin && location.pathname.startsWith("/admin")) {
         navigate("/");
         toast.error("You are not authorized to access admin dashboard");
       }
     } catch (error) {
+      setIsAdmin(false);
+      if (location.pathname.startsWith("/admin")) {
+        navigate("/");
+        toast.error("You are not authorized to access admin dashboard");
+      }
       console.error(error);
     }
   };

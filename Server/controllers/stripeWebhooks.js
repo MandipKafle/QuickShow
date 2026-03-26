@@ -1,6 +1,6 @@
 import Stripe from "stripe";
-import Booking from "../models/booking.js";
 import { inngest } from "../inngest/index.js";
+import { markBookingAsPaid } from "../utils/paymentHelpers.js";
 
 const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -29,16 +29,17 @@ export const stripeWebhooks = async (req, res) => {
         const session = event.data.object;
         const { bookingId } = session.metadata;
 
-        await Booking.findByIdAndUpdate(bookingId, {
-          isPaid: true,
-          paymentLink: "",
+        const result = await markBookingAsPaid(bookingId, {
+          paymentMethod: "stripe",
+          paymentReferenceId: session.payment_intent || session.id,
         });
 
-        //send confirmation email
-        await inngest.send({
-          name: "app/show.booked",
-          data: { bookingId },
-        });
+        if (result && !result.wasPaid) {
+          await inngest.send({
+            name: "app/show.booked",
+            data: { bookingId },
+          });
+        }
 
         console.log("Booking marked as paid:", bookingId);
         break;

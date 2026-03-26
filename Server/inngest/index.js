@@ -1,8 +1,8 @@
 import { Inngest } from "inngest";
 import User from "../models/user.js";
 import Booking from "../models/booking.js";
-import Show from "../models/show.js";
 import sendEmail from "../configs/nodeMailer.js";
+import { releaseSeatsForBooking } from "../utils/paymentHelpers.js";
 // import Moive from "../models/movie.js";
 
 // Create a client to send and receive events
@@ -80,19 +80,7 @@ const releaseSeatsAndDeleteBooking = inngest.createFunction(
 
       console.log("⚠️ Releasing seats:", booking.bookedSeats);
 
-      const show = await Show.findById(booking.show);
-      if (!show) return;
-
-      booking.bookedSeats.forEach((seat) => {
-        if (show.occupiedSeats?.[seat]) {
-          delete show.occupiedSeats[seat];
-        }
-      });
-
-      show.markModified("occupiedSeats");
-      await show.save();
-
-      await Booking.findByIdAndDelete(booking._id);
+      await releaseSeatsForBooking(bookingId);
     });
   },
 );

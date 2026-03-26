@@ -7,6 +7,13 @@ const bookingSchema = new mongoose.Schema(
     amount: { type: Number, required: true },
     bookedSeats: { type: Array, required: true },
     isPaid: { type: Boolean, required: true },
+    paymentMethod: {
+      type: String,
+      enum: ["stripe", "esewa"],
+      default: "stripe",
+    },
+    paymentTransactionId: { type: String },
+    paymentReferenceId: { type: String },
     paymentLink: { type: String },
   },
   { timestamps: true },

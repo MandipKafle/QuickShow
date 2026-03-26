@@ -10,7 +10,8 @@ const NavBar = () => {
   const { user } = useUser();
   const { openSignIn } = useClerk();
   const navigate = useNavigate();
-  const { favoriteMovies, searchTerm, setSearchTerm } = useAppContext();
+  const { favoriteMovies, isAdmin, searchTerm, setSearchTerm } =
+    useAppContext();
 
   return (
     <div className="fixed top-0 left-0 z-50 w-full flex items-center justify-between px-6 md:px-16 lg:px-35 py-5">
@@ -108,13 +109,15 @@ const NavBar = () => {
           </button>
         ) : (
           <UserButton>
-            <UserButton.MenuItems>
-              <UserButton.Action
-                label="My Bookings"
-                labelIcon={<TicketPlus width={15} />}
-                onClick={() => navigate("/my-bookings")}
-              />
-            </UserButton.MenuItems>
+            {!isAdmin && (
+              <UserButton.MenuItems>
+                <UserButton.Action
+                  label="My Bookings"
+                  labelIcon={<TicketPlus width={15} />}
+                  onClick={() => navigate("/my-bookings")}
+                />
+              </UserButton.MenuItems>
+            )}
           </UserButton>
         )}
       </div>

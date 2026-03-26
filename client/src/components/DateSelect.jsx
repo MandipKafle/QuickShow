@@ -3,11 +3,16 @@ import BlurCircle from "./BlurCircle";
 import { ChevronLeft as ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import { useAppContext } from "../context/AppContext";
 
 const DateSelect = ({ dateTime, id }) => {
   const navigate = useNavigate();
+  const { isAdmin } = useAppContext();
   const [selected, setSelected] = useState(null);
   const onBookHandler = () => {
+    if (isAdmin) {
+      return toast.error("Admins cannot book tickets");
+    }
     if (!selected) {
       return toast("Please select a date");
     }
@@ -47,10 +52,14 @@ const DateSelect = ({ dateTime, id }) => {
           </div>
         </div>
         <button
-          className="bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer"
+          className={`mt-6 rounded px-8 py-2 transition-all ${
+            isAdmin
+              ? "cursor-not-allowed bg-gray-700 text-gray-400"
+              : "cursor-pointer bg-primary text-white hover:bg-primary/90"
+          }`}
           onClick={onBookHandler}
         >
-          Book Now
+          {isAdmin ? "Admin Cannot Book" : "Book Now"}
         </button>
       </div>
     </div>

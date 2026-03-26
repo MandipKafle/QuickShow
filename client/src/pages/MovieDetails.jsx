@@ -18,6 +18,7 @@ const MovieDetails = () => {
     axios,
     getToken,
     user,
+    isAdmin,
     fetchFavoriteMovies,
     favoriteMovies,
     image_base_url,
@@ -95,10 +96,20 @@ const MovieDetails = () => {
               Watch Trailer
             </button>
             <a
-              href="#dateSelect"
-              className="px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-md font-medium cursor-pointer active:scale-95"
+              href={isAdmin ? undefined : "#dateSelect"}
+              onClick={(event) => {
+                if (isAdmin) {
+                  event.preventDefault();
+                  toast.error("Admins cannot book tickets");
+                }
+              }}
+              className={`rounded-md px-10 py-3 text-sm font-medium transition active:scale-95 ${
+                isAdmin
+                  ? "cursor-not-allowed bg-gray-700 text-gray-400"
+                  : "cursor-pointer bg-primary hover:bg-primary-dull"
+              }`}
             >
-              Buy Tickets
+              {isAdmin ? "Admin Cannot Book" : "Buy Tickets"}
             </a>
             <button
               onClick={handleFavorite}

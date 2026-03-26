@@ -1,19 +1,23 @@
-import React, { useState, useEffect } from "react";
-// import { dummyBookingData } from "../assets/assets";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
 import Loading from "../components/Loading";
 import BlurCircle from "../components/BlurCircle";
+import PaymentMethodModal from "../components/PaymentMethodModal";
 import timeFormat from "../lib/timeformat";
 import { dateFormat } from "../lib/dateFormat";
-// import { UserButton } from "@clerk/clerk-react";
+import formatCurrency from "../lib/formatCurrency";
+import { redirectToPayment } from "../lib/paymentRedirect";
 import { useAppContext } from "../context/AppContext";
 
 const MyBookings = () => {
-  const currency = import.meta.env.VITE_CURRENCY;
-
   const { axios, getToken, user, image_base_url } = useAppContext();
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   const getMyBookings = async () => {
     try {
@@ -27,24 +31,33 @@ const MyBookings = () => {
     } catch (error) {
       console.log(error);
     }
+
     setIsLoading(false);
   };
 
-  const handlePayment = async (bookingId) => {
+  const handlePayment = async (paymentMethod) => {
+    if (!selectedBooking) return;
+
     try {
+      setIsSubmitting(true);
+
       const { data } = await axios.post(
         "/api/booking/pay",
-        { bookingId },
+        { bookingId: selectedBooking._id, paymentMethod },
         { headers: { Authorization: `Bearer ${await getToken()}` } },
       );
 
       if (data.success) {
-        window.location.href = data.url;
-      } else {
-        console.error(data.message);
+        redirectToPayment(data);
+        return;
       }
+
+      toast.error(data.message || "Unable to start payment");
     } catch (error) {
-      console.error(error);
+      toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
+      setSelectedBooking(null);
     }
   };
 
@@ -54,69 +67,172 @@ const MyBookings = () => {
     }
   }, [user]);
 
+  useEffect(() => {
+    const paymentStatus = searchParams.get("payment");
+    const paymentMethod = searchParams.get("method");
+
+    if (!paymentStatus) return;
+
+    if (paymentStatus === "success") {
+      toast.success(
+        `${paymentMethod === "esewa" ? "eSewa" : "Payment"} completed successfully`,
+      );
+    } else if (paymentStatus === "failed") {
+      toast.error(
+        `${paymentMethod === "esewa" ? "eSewa" : "Payment"} was not completed`,
+      );
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("payment");
+    nextParams.delete("method");
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const now = Date.now();
+  const activeBookings = bookings.filter(
+    (booking) => new Date(booking.show.showDateTime).getTime() >= now,
+  );
+  const bookingHistory = bookings.filter(
+    (booking) => new Date(booking.show.showDateTime).getTime() < now,
+  );
+
+  const renderBookingCard = (item, index, isHistory = false) => (
+    <div
+      key={`${item._id}-${index}`}
+      className={`mt-4 flex max-w-4xl flex-col justify-between rounded-lg border p-4 md:flex-row ${
+        isHistory
+          ? "border-white/10 bg-white/5"
+          : "border-primary/20 bg-primary/10"
+      }`}
+    >
+      <div className="flex items-center gap-4">
+        <img
+          src={image_base_url + item.show.movie.poster_path}
+          alt=""
+          className="h-24 w-36 flex-shrink-0 rounded-md object-cover object-bottom"
+        />
+        <div className="flex flex-col justify-center">
+          <p className="text-lg font-semibold">{item.show.movie.title}</p>
+          <p className="text-sm text-gray-400">
+            {timeFormat(item.show.movie.runtime)}
+          </p>
+          <p className="text-sm text-gray-400">
+            {dateFormat(item.show.showDateTime)}
+          </p>
+          {isHistory && (
+            <p className="mt-2 text-xs font-medium uppercase tracking-[0.2em] text-gray-500">
+              Booking History
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="ml-auto flex flex-col justify-between text-right">
+        <div className="flex items-center justify-end gap-4">
+          <p className="mb-3 text-2xl font-semibold">
+            {formatCurrency(item.amount)}
+          </p>
+          {!item.isPaid && !isHistory && (
+            <button
+              className="mb-3 cursor-pointer rounded-full bg-primary px-4 py-1.5 text-sm font-medium"
+              onClick={() => setSelectedBooking(item)}
+            >
+              Pay Now
+            </button>
+          )}
+          {item.isPaid && (
+            <span className="mb-3 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+              Paid
+            </span>
+          )}
+          {!item.isPaid && isHistory && (
+            <span className="mb-3 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+              Expired
+            </span>
+          )}
+        </div>
+        <div className="text-sm">
+          <p>
+            <span className="text-gray-400">Total Tickets: </span>
+            {item.bookedSeats.length}
+          </p>
+          <p>
+            <span className="text-gray-400">Seat Number: </span>
+            {item.bookedSeats.join(", ")}
+          </p>
+          {item.paymentMethod && (
+            <p>
+              <span className="text-gray-400">Payment Method: </span>
+              {item.paymentMethod === "esewa" ? "eSewa" : "Stripe"}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   return !isLoading ? (
-    <div className="relative px-6 md:px-16 lg:px-40 pt-30 md:pt-40 min-h-[80vh]">
+    <div className="relative min-h-[80vh] px-6 pt-30 md:px-16 md:pt-40 lg:px-40">
       <BlurCircle top="100px" left="100px" />
       <div>
         <BlurCircle bottom="0px" left="600px" />
       </div>
-      <h1 className="text-lg font-semibold mb-4"></h1>
 
-      {bookings.map((item, index) => (
-        <div
-          key={index}
-          className="flex flex-col md:flex-row justify-between bg-primary/10 border border-primary/20 
-                     rounded-lg mt-4 p-4 max-w-4xl"
-        >
-          <div className="flex items-center gap-4">
-            {" "}
-            <img
-              src={image_base_url + item.show.movie.poster_path}
-              alt=""
-              className="w-36 h-24 object-cover object-bottom rounded-md flex-shrink-0"
-            />
-            <div className="flex flex-col justify-center">
-              {" "}
-              <p className="text-lg font-semibold">{item.show.movie.title}</p>
-              <p className="text-gray-400 text-sm">
-                {timeFormat(item.show.movie.runtime)}
-              </p>
-              <p className="text-gray-400 text-sm">
-                {dateFormat(item.show.showDateTime)}
-              </p>
-            </div>
+      <div className="max-w-4xl">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold">My Bookings</h1>
+            <p className="mt-1 text-sm text-gray-400">
+              Upcoming and unpaid bookings stay here until the show date passes.
+            </p>
           </div>
-
-          <div className="ml-auto flex flex-col justify-between text-right">
-            {" "}
-            <div className="flex items-center justify-end gap-4">
-              {" "}
-              <p className="text-2xl font-semibold mb-3">
-                {currency}
-                {item.amount}
-              </p>
-              {!item.isPaid && (
-                <button
-                  className="bg-primary px-4 py-1.5 mb-3 text-sm rounded-full font-medium cursor-pointer"
-                  onClick={() => handlePayment(item._id)}
-                >
-                  Pay Now
-                </button>
-              )}
-            </div>
-            <div className="text-sm">
-              <p>
-                <span className="text-gray-400">Total Tickets: </span>
-                {item.bookedSeats.length}
-              </p>
-              <p>
-                <span className="text-gray-400">Seat Number: </span>
-                {item.bookedSeats.join(", ")}
-              </p>
-            </div>
-          </div>
+          <p className="text-sm text-gray-500">
+            {activeBookings.length} active
+          </p>
         </div>
-      ))}
+
+        {activeBookings.length > 0 ? (
+          activeBookings.map((item, index) => renderBookingCard(item, index))
+        ) : (
+          <div className="mt-6 rounded-lg border border-white/10 bg-white/5 p-6 text-sm text-gray-400">
+            No active bookings right now.
+          </div>
+        )}
+      </div>
+
+      <div className="mt-14 max-w-4xl">
+        <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-4">
+          <div>
+            <h2 className="text-xl font-semibold">Booking History</h2>
+            <p className="mt-1 text-sm text-gray-400">
+              Bookings automatically move here after the show time has passed.
+            </p>
+          </div>
+          <p className="text-sm text-gray-500">
+            {bookingHistory.length} past booking
+            {bookingHistory.length === 1 ? "" : "s"}
+          </p>
+        </div>
+
+        {bookingHistory.length > 0 ? (
+          bookingHistory.map((item, index) =>
+            renderBookingCard(item, index, true),
+          )
+        ) : (
+          <div className="mt-6 rounded-lg border border-dashed border-white/10 bg-white/5 p-6 text-sm text-gray-400">
+            Your past bookings will appear here once a show date expires.
+          </div>
+        )}
+      </div>
+
+      <PaymentMethodModal
+        isOpen={Boolean(selectedBooking)}
+        amount={selectedBooking?.amount}
+        loading={isSubmitting}
+        onClose={() => !isSubmitting && setSelectedBooking(null)}
+        onConfirm={handlePayment}
+      />
     </div>
   ) : (
     <Loading />

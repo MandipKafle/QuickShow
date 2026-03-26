@@ -6,7 +6,7 @@ import MovieDetails from "./pages/MovieDetails";
 import SeatLayout from "./pages/SeatLayout";
 import MyBookings from "./pages/MyBookings";
 import Favorite from "./pages/Favorite";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import Footer from "./components/Footer.jsx";
 import Layout from "./pages/admin/Layout.jsx";
@@ -20,7 +20,7 @@ import Loading from "./components/Loading.jsx";
 
 const App = () => {
   const isAdminRoute = useLocation().pathname.startsWith("/admin");
-  const { user } = useAppContext();
+  const { user, isAdmin } = useAppContext();
   return (
     <React.Fragment>
       <Toaster />
@@ -29,8 +29,14 @@ const App = () => {
         <Route path="/" element={<Home />} />
         <Route path="/movies" element={<Movies />} />
         <Route path="/movies/:id" element={<MovieDetails />} />
-        <Route path="/movies/:id/:date" element={<SeatLayout />} />
-        <Route path="/my-bookings" element={<MyBookings />} />
+        <Route
+          path="/movies/:id/:date"
+          element={isAdmin ? <Navigate to="/movies" replace /> : <SeatLayout />}
+        />
+        <Route
+          path="/my-bookings"
+          element={isAdmin ? <Navigate to="/" replace /> : <MyBookings />}
+        />
         <Route path="/loading/:nextUrl" element={<Loading />} />
         <Route path="/favorite" element={<Favorite />} />
 

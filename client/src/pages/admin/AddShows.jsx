@@ -2,14 +2,13 @@ import React, { useEffect, useState } from "react";
 import Loading from "../../components/Loading";
 import Title from "../../components/admin/Title";
 import { CheckIcon, DeleteIcon, StarIcon } from "lucide-react";
-import { dummyShowsData } from "../../assets/assets";
 import { kConverter } from "../../lib/kConverter";
 import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 
 const AddShows = () => {
   const { axios, getToken, user, image_base_url } = useAppContext();
-  const currency = import.meta.env.VITE_CURRENCY;
+  const currency = import.meta.env.VITE_CURRENCY || "Rs.";
 
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
   const [selectedMovie, setSelectedMovie] = useState(null);
@@ -150,7 +149,9 @@ const AddShows = () => {
 
       {/* Show Price Input */}
       <div className="mt-8">
-        <label className="block texr-sm font-medium mb-2">Show Price</label>
+        <label className="mb-2 block text-sm font-medium">
+          Show Price (NPR)
+        </label>
         <div className="inline-flex items-center gap-2 border border-gray-600 px-3 py-2 rounded-md">
           <p className="text-gray-400 text-sm">{currency}</p>
           <input
@@ -158,7 +159,7 @@ const AddShows = () => {
             min={0}
             value={showPrice}
             onChange={(e) => setshowPrice(e.target.value)}
-            placeholder="Enter Show Price"
+            placeholder="Enter price in rupees"
             className="outline-none"
           />
         </div>
