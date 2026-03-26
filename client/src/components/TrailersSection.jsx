@@ -3,6 +3,7 @@ import ReactPlayer from "react-player";
 import BlurCircle from "./BlurCircle";
 import { PlayCircleIcon } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
+import { useLocation } from "react-router-dom";
 
 const TrailersSection = () => {
   const { shows, image_base_url } = useAppContext();
@@ -10,21 +11,46 @@ const TrailersSection = () => {
   const [trailers, setTrailers] = useState([]);
   const [currentTrailer, setCurrentTrailer] = useState(null);
 
+  const location = useLocation();
+
+  const queryParams = new URLSearchParams(location.search);
+  const trailerMovieId = queryParams.get("trailer");
+
   useEffect(() => {
     const validTrailers = shows
       .filter((movie) => movie.trailerUrl)
-      .slice(0, 4)
       .map((movie) => ({
+        id: movie._id,
         image: image_base_url + movie.backdrop_path,
         videoUrl: movie.trailerUrl,
       }));
 
     setTrailers(validTrailers);
-    setCurrentTrailer(validTrailers[0]);
-  }, [shows]);
+
+    // 🎯 If user came from MovieDetails
+    if (trailerMovieId) {
+      const selected = validTrailers.find((t) => t.id === trailerMovieId);
+
+      if (selected) {
+        setCurrentTrailer(selected);
+
+        // 🔽 scroll to section
+        setTimeout(() => {
+          document
+            .getElementById("trailers-section")
+            ?.scrollIntoView({ behavior: "smooth" });
+        }, 300);
+      }
+    } else {
+      setCurrentTrailer(validTrailers[0]);
+    }
+  }, [shows, trailerMovieId]);
 
   return (
-    <div className="px-6 md:px-16 lg:px-24 xl:px-44 py-20 overflow-hidden">
+    <div
+      className="px-6 md:px-16 lg:px-24 xl:px-44 py-20 overflow-hidden"
+      id="trailers-section"
+    >
       <p className="text-gray-300 font-medium text-lg">Trailers</p>
 
       <div className="relative mt-6">
