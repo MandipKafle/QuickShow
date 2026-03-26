@@ -3,6 +3,7 @@ import User from "../models/user.js";
 import Booking from "../models/booking.js";
 import Show from "../models/show.js";
 import sendEmail from "../configs/nodeMailer.js";
+// import Moive from "../models/movie.js";
 
 // Create a client to send and receive events
 export const inngest = new Inngest({ id: "movie-ticket-booking" });
