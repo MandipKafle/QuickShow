@@ -16,7 +16,6 @@ const port = 3000;
 
 await connectDB();
 
-// Stripe Webhook (MUST be raw)
 app.post(
   "/api/stripe",
   express.raw({ type: "application/json" }),

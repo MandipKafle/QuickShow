@@ -107,10 +107,50 @@ export const getShows = async (req, res) => {
       .populate("movie")
       .sort({ showDateTime: 1 });
 
-    //filter unique shows
-    const uniqueShows = new Set(shows.map((show) => show.movie));
+    const uniqueMoviesMap = new Map();
 
-    res.json({ success: true, shows: Array.from(uniqueShows) });
+    for (let show of shows) {
+      const movie = show.movie;
+
+      if (!uniqueMoviesMap.has(movie._id.toString())) {
+        try {
+          // 🎬 Fetch trailer from TMDB
+          const { data } = await axios.get(
+            `https://api.themoviedb.org/3/movie/${movie._id}/videos`,
+            {
+              headers: {
+                Authorization: `Bearer ${process.env.TMDB_API_KEY}`,
+              },
+            },
+          );
+
+          const trailer = data.results.find(
+            (vid) => vid.type === "Trailer" && vid.site === "YouTube",
+          );
+
+          const movieWithTrailer = {
+            ...movie.toObject(),
+            trailerUrl: trailer
+              ? `https://www.youtube.com/watch?v=${trailer.key}`
+              : null,
+          };
+
+          uniqueMoviesMap.set(movie._id.toString(), movieWithTrailer);
+        } catch (err) {
+          console.error("Trailer fetch error:", err.message);
+
+          uniqueMoviesMap.set(movie._id.toString(), {
+            ...movie.toObject(),
+            trailerUrl: null,
+          });
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      shows: Array.from(uniqueMoviesMap.values()),
+    });
   } catch (error) {
     console.error(error);
     res.json({ success: false, message: error.message });
