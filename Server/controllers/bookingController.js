@@ -84,6 +84,15 @@ export const createBooking = async (req, res) => {
     booking.paymentLink = session.url;
     await booking.save();
 
+    await inngest.send({
+      name: "app/checkPayment",
+      data: {
+        bookingId: booking._id.toString(),
+        createdAt: booking.createdAt,
+      },
+    });
+    console.log("Inngest triggered:", booking._id.toString());
+
     res.json({
       success: true,
       url: session.url,
@@ -130,7 +139,7 @@ export const payForBooking = async (req, res) => {
       success_url: `${process.env.CLIENT_URL}/my-bookings`,
       cancel_url: `${process.env.CLIENT_URL}/my-bookings`,
       metadata: {
-        bookingId: booking._id.toString(), // 🔥 REQUIRED for webhook
+        bookingId: booking._id.toString(), //
       },
     });
 

@@ -16,7 +16,7 @@ const ListBookings = () => {
       const { data } = await axios.get("/api/admin/all-bookings", {
         headers: { Authorization: `Bearer ${await getToken()}` },
       });
-      setBookings(data.bookings);
+      setBookings(data.bookings || []);
     } catch (error) {
       console.error(error);
     }
@@ -36,10 +36,10 @@ const ListBookings = () => {
         <table className="w-full border-collapse rounded-md overflow-hidden text-nowrap">
           <thead>
             <tr className="bg-primary/20 text-left text-white">
-              <th className="p-2 font-medium pl-5"> User Name</th>
-              <th className="p-2 font-medium"> Movie Name</th>
-              <th className="p-2 font-medium"> Show Time</th>
-              <th className="p-2 font-medium"> Seats</th>
+              <th className="p-2 font-medium pl-5">User Name</th>
+              <th className="p-2 font-medium">Movie Name</th>
+              <th className="p-2 font-medium">Show Time</th>
+              <th className="p-2 font-medium">Seats</th>
               <th className="p-2 font-medium">Amount</th>
             </tr>
           </thead>
@@ -49,16 +49,24 @@ const ListBookings = () => {
                 key={index}
                 className="border-b border-primary/20 bg-primary/5 even:bg-primary/10"
               >
-                <td className="p-2 min-w-45 pl-5">{item.user.name}</td>
-                <td className="p-2">{item.show.movie.title}</td>
-                <td className="p-2">{dateFormat(item.show.showDateTime)}</td>
+                <td className="p-2 min-w-45 pl-5">
+                  {item.user?.name || "N/A"}
+                </td>
+                <td className="p-2">{item.show?.movie?.title || "N/A"}</td>
                 <td className="p-2">
-                  {Object.keys(item.bookedSeats)
-                    .map((seat) => item.bookedSeats[seat])
-                    .join(",")}
+                  {item.show?.showDateTime
+                    ? dateFormat(item.show.showDateTime)
+                    : "N/A"}
                 </td>
                 <td className="p-2">
-                  {currency} {item.amount}
+                  {item.bookedSeats
+                    ? Object.keys(item.bookedSeats)
+                        .map((seat) => item.bookedSeats[seat])
+                        .join(",")
+                    : "N/A"}
+                </td>
+                <td className="p-2">
+                  {currency} {item.amount ?? "0"}
                 </td>
               </tr>
             ))}
