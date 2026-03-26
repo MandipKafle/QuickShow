@@ -94,6 +94,56 @@ export const createBooking = async (req, res) => {
   }
 };
 
+//pay for bookings
+export const payForBooking = async (req, res) => {
+  try {
+    const { bookingId } = req.body;
+
+    const booking = await Booking.findById(bookingId).populate({
+      path: "show",
+      populate: { path: "movie" },
+    });
+
+    if (!booking) {
+      return res.json({ success: false, message: "Booking not found" });
+    }
+
+    if (booking.isPaid) {
+      return res.json({ success: false, message: "Already paid" });
+    }
+
+    const session = await stripeInstance.checkout.sessions.create({
+      payment_method_types: ["card"],
+      mode: "payment",
+      line_items: [
+        {
+          price_data: {
+            currency: "usd", // change if needed
+            product_data: {
+              name: booking.show.movie.title,
+            },
+            unit_amount: booking.amount * 100,
+          },
+          quantity: 1,
+        },
+      ],
+      success_url: `${process.env.CLIENT_URL}/my-bookings`,
+      cancel_url: `${process.env.CLIENT_URL}/my-bookings`,
+      metadata: {
+        bookingId: booking._id.toString(), // 🔥 REQUIRED for webhook
+      },
+    });
+
+    res.json({
+      success: true,
+      url: session.url,
+    });
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: error.message });
+  }
+};
+
 export const getOccupiedSeats = async (req, res) => {
   try {
     const { showId } = req.params;
