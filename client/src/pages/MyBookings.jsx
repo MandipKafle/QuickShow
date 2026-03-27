@@ -35,6 +35,18 @@ const MyBookings = () => {
     setIsLoading(false);
   };
 
+  const verifyStripePayment = async (bookingId, sessionId) => {
+    const { data } = await axios.post(
+      "/api/booking/stripe/verify",
+      { bookingId, sessionId },
+      { headers: { Authorization: `Bearer ${await getToken()}` } },
+    );
+
+    if (!data.success) {
+      throw new Error(data.message || "Unable to verify payment");
+    }
+  };
+
   const handlePayment = async (paymentMethod) => {
     if (!selectedBooking) return;
 
@@ -62,32 +74,51 @@ const MyBookings = () => {
   };
 
   useEffect(() => {
-    if (user) {
-      getMyBookings();
-    }
-  }, [user]);
+    if (!user) return;
 
-  useEffect(() => {
-    const paymentStatus = searchParams.get("payment");
-    const paymentMethod = searchParams.get("method");
+    const syncPaymentState = async () => {
+      const paymentStatus = searchParams.get("payment");
+      const paymentMethod = searchParams.get("method");
+      const bookingId = searchParams.get("bookingId");
+      const sessionId = searchParams.get("session_id");
 
-    if (!paymentStatus) return;
+      try {
+        if (
+          paymentStatus === "success" &&
+          paymentMethod === "stripe" &&
+          bookingId &&
+          sessionId
+        ) {
+          await verifyStripePayment(bookingId, sessionId);
+        }
 
-    if (paymentStatus === "success") {
-      toast.success(
-        `${paymentMethod === "esewa" ? "eSewa" : "Payment"} completed successfully`,
-      );
-    } else if (paymentStatus === "failed") {
-      toast.error(
-        `${paymentMethod === "esewa" ? "eSewa" : "Payment"} was not completed`,
-      );
-    }
+        if (paymentStatus === "success") {
+          toast.success(
+            `${paymentMethod === "esewa" ? "eSewa" : "Payment"} completed successfully`,
+          );
+        } else if (paymentStatus === "failed") {
+          toast.error(
+            `${paymentMethod === "esewa" ? "eSewa" : "Payment"} was not completed`,
+          );
+        }
+      } catch (error) {
+        toast.error(error.message || "Unable to verify payment");
+      } finally {
+        await getMyBookings();
 
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete("payment");
-    nextParams.delete("method");
-    setSearchParams(nextParams, { replace: true });
-  }, [searchParams, setSearchParams]);
+        if (paymentStatus || paymentMethod || bookingId || sessionId) {
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.delete("payment");
+          nextParams.delete("method");
+          nextParams.delete("bookingId");
+          nextParams.delete("session_id");
+          setSearchParams(nextParams, { replace: true });
+        }
+      }
+    };
+
+    syncPaymentState();
+  }, [user, searchParams, setSearchParams]);
 
   const now = Date.now();
   const activeBookings = bookings.filter(

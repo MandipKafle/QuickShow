@@ -122,7 +122,7 @@ const createPaymentSession = async ({ booking, req, movieTitle, paymentMethod })
   const session = await createStripeCheckoutSession({
     booking,
     movieTitle,
-    successUrl: `${clientBaseUrl}/loading/my-bookings`,
+    successUrl: `${clientBaseUrl}/my-bookings?payment=success&method=stripe&bookingId=${booking._id}&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${clientBaseUrl}/my-bookings`,
   });
 
@@ -355,6 +355,70 @@ export const verifyEsewaPayment = async (req, res) => {
     const clientBaseUrl =
       req.query.clientUrl || process.env.CLIENT_URL || getServerBaseUrl(req);
     return res.redirect(`${clientBaseUrl}/my-bookings?payment=failed&method=esewa`);
+  }
+};
+
+export const verifyStripePayment = async (req, res) => {
+  try {
+    const { userId } = req.auth();
+    if (await isAdminUser(userId)) {
+      return res.json({
+        success: false,
+        message: "Admins do not have bookings",
+      });
+    }
+
+    const { bookingId, sessionId } = req.body;
+
+    if (!bookingId || !sessionId) {
+      return res.json({
+        success: false,
+        message: "Missing bookingId or sessionId",
+      });
+    }
+
+    const booking = await Booking.findById(bookingId);
+    if (!booking) {
+      return res.json({ success: false, message: "Booking not found" });
+    }
+
+    if (booking.user !== userId) {
+      return res.json({ success: false, message: "Unauthorized access" });
+    }
+
+    if (booking.isPaid) {
+      return res.json({ success: true, message: "Booking already paid" });
+    }
+
+    const session = await stripeInstance.checkout.sessions.retrieve(sessionId);
+
+    if (
+      session.metadata?.bookingId !== bookingId ||
+      session.payment_status !== "paid"
+    ) {
+      return res.json({
+        success: false,
+        message: "Stripe payment is not completed",
+      });
+    }
+
+    const result = await markBookingAsPaid(bookingId, {
+      paymentMethod: "stripe",
+      paymentReferenceId: session.payment_intent || session.id,
+      paymentTransactionId: session.id,
+    });
+
+    if (result && !result.wasPaid) {
+      await inngest.send({
+        name: "app/show.booked",
+        data: { bookingId },
+      });
+    }
+
+    return res.json({ success: true, message: "Payment verified" });
+  } catch (error) {
+    console.log(error.message);
+    return res.json({ success: false, message: error.message });
   }
 };
 
