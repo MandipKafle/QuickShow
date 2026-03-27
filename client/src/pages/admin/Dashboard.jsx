@@ -16,7 +16,7 @@ import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 
 const Dashboard = () => {
-  const { axios, getToken, user, image_base_url } = useAppContext();
+  const { axios, getAuthHeaders, isAuthenticated, image_base_url } = useAppContext();
   const [dashboardData, setDashboardData] = useState({
     totalBookings: 0,
     totalRevenue: 0,
@@ -52,7 +52,7 @@ const Dashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const { data } = await axios.get("/api/admin/dashboard", {
-        headers: { Authorization: `Bearer ${await getToken()}` },
+        headers: await getAuthHeaders(),
       });
 
       if (data.success) {
@@ -67,10 +67,10 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (isAuthenticated) {
       fetchDashboardData();
     }
-  }, [user]);
+  }, [isAuthenticated]);
 
   return !loading ? (
     <>

@@ -16,7 +16,7 @@ const MovieDetails = () => {
   const {
     shows,
     axios,
-    getToken,
+    getAuthHeaders,
     user,
     isAdmin,
     fetchFavoriteMovies,
@@ -42,7 +42,7 @@ const MovieDetails = () => {
       const { data } = await axios.post(
         "/api/user/update-favorite",
         { movieId: id },
-        { headers: { Authorization: `Bearer ${await getToken()}` } },
+        { headers: await getAuthHeaders() },
       );
 
       if (data.success) {

@@ -7,14 +7,14 @@ import formatCurrency from "../../lib/formatCurrency";
 import { useAppContext } from "../../context/AppContext";
 
 const ListShows = () => {
-  const { axios, getToken, user } = useAppContext();
+  const { axios, getAuthHeaders, isAuthenticated } = useAppContext();
   const [shows, setShows] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const getAllShows = async () => {
     try {
       const { data } = await axios.get("/api/admin/all-shows", {
-        headers: { Authorization: `Bearer ${await getToken()}` },
+        headers: await getAuthHeaders(),
       });
       setShows(data.shows);
       setLoading(false);
@@ -24,10 +24,10 @@ const ListShows = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (isAuthenticated) {
       getAllShows();
     }
-  }, [user]);
+  }, [isAuthenticated]);
 
   return !loading ? (
     <>

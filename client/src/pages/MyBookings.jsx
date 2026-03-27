@@ -11,7 +11,7 @@ import { redirectToPayment } from "../lib/paymentRedirect";
 import { useAppContext } from "../context/AppContext";
 
 const MyBookings = () => {
-  const { axios, getToken, user, image_base_url } = useAppContext();
+  const { axios, getAuthHeaders, user, image_base_url } = useAppContext();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
@@ -22,7 +22,7 @@ const MyBookings = () => {
   const getMyBookings = async () => {
     try {
       const { data } = await axios.get("/api/user/bookings", {
-        headers: { Authorization: `Bearer ${await getToken()}` },
+        headers: await getAuthHeaders(),
       });
 
       if (data.success) {
@@ -39,7 +39,7 @@ const MyBookings = () => {
     const { data } = await axios.post(
       "/api/booking/stripe/verify",
       { bookingId, sessionId },
-      { headers: { Authorization: `Bearer ${await getToken()}` } },
+      { headers: await getAuthHeaders() },
     );
 
     if (!data.success) {
@@ -56,7 +56,7 @@ const MyBookings = () => {
       const { data } = await axios.post(
         "/api/booking/pay",
         { bookingId: selectedBooking._id, paymentMethod },
-        { headers: { Authorization: `Bearer ${await getToken()}` } },
+        { headers: await getAuthHeaders() },
       );
 
       if (data.success) {

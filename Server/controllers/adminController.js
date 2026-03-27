@@ -4,7 +4,11 @@ import User from "../models/user.js";
 
 //API to check if user is admin
 export const isAdmin = async (req, res) => {
-  res.json({ success: true, isAdmin: true });
+  res.json({
+    success: true,
+    isAdmin: true,
+    admin: req.adminAuth || null,
+  });
 };
 
 //API to get dashboard data

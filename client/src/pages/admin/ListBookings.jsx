@@ -7,14 +7,14 @@ import formatCurrency from "../../lib/formatCurrency";
 import { useAppContext } from "../../context/AppContext";
 
 const ListBookings = () => {
-  const { axios, getToken, user } = useAppContext();
+  const { axios, getAuthHeaders, isAuthenticated } = useAppContext();
   const [bookings, setBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const getAllBookings = async () => {
     try {
       const { data } = await axios.get("/api/admin/all-bookings", {
-        headers: { Authorization: `Bearer ${await getToken()}` },
+        headers: await getAuthHeaders(),
       });
       setBookings(data.bookings || []);
     } catch (error) {
@@ -24,10 +24,10 @@ const ListBookings = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (isAuthenticated) {
       getAllBookings();
     }
-  }, [user]);
+  }, [isAuthenticated]);
 
   return !isLoading ? (
     <>

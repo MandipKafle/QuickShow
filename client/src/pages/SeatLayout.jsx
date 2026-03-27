@@ -28,7 +28,7 @@ const SeatLayout = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
-  const { axios, getToken, user, isAdmin } = useAppContext();
+  const { axios, getAuthHeaders, user, isAdmin } = useAppContext();
 
   const getShow = async () => {
     try {
@@ -110,7 +110,7 @@ const SeatLayout = () => {
       const { data } = await axios.post(
         "/api/booking/create",
         { showId: selectedTime.showId, selectedSeats, paymentMethod },
-        { headers: { Authorization: `Bearer ${await getToken()}` } },
+        { headers: await getAuthHeaders() },
       );
 
       if (data.success) {

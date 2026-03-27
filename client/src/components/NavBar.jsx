@@ -2,16 +2,22 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
 import { MenuIcon, TicketPlus, XIcon } from "lucide-react";
-import { UserButton, useUser, useClerk } from "@clerk/clerk-react";
+import { UserButton, useUser } from "@clerk/clerk-react";
 import { useAppContext } from "../context/AppContext";
 
 const NavBar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useUser();
-  const { openSignIn } = useClerk();
   const navigate = useNavigate();
-  const { favoriteMovies, isAdmin, searchTerm, setSearchTerm } =
-    useAppContext();
+  const {
+    favoriteMovies,
+    isAdmin,
+    adminProfile,
+    searchTerm,
+    setSearchTerm,
+    openAuthModal,
+    logoutAdmin,
+  } = useAppContext();
 
   return (
     <div className="fixed top-0 left-0 z-50 w-full flex items-center justify-between px-6 md:px-16 lg:px-35 py-5">
@@ -101,12 +107,29 @@ const NavBar = () => {
         </div>
 
         {!user ? (
-          <button
-            onClick={openSignIn}
-            className="px-4 py-1 sm:px-7 sm-py-2 bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer"
-          >
-            Login
-          </button>
+          adminProfile ? (
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => navigate("/admin")}
+                className="rounded-full border border-white/15 px-4 py-1.5 text-sm text-white transition hover:border-white/30"
+              >
+                Admin
+              </button>
+              <button
+                onClick={logoutAdmin}
+                className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium transition hover:bg-primary-dull"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={openAuthModal}
+              className="px-4 py-1 sm:px-7 sm-py-2 bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer"
+            >
+              Login
+            </button>
+          )
         ) : (
           <UserButton>
             {!isAdmin && (

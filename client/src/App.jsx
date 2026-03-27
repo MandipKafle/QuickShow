@@ -15,12 +15,12 @@ import AddShows from "./pages/admin/AddShows.jsx";
 import ListShows from "./pages/admin/ListShows.jsx";
 import ListBookings from "./pages/admin/ListBookings.jsx";
 import { useAppContext } from "./context/AppContext.jsx";
-import { SignIn } from "@clerk/clerk-react";
 import Loading from "./components/Loading.jsx";
+import AuthModal from "./components/AuthModal.jsx";
 
 const App = () => {
   const isAdminRoute = useLocation().pathname.startsWith("/admin");
-  const { user, isAdmin } = useAppContext();
+  const { user, isAdmin, isAuthenticated, openAuthModal } = useAppContext();
   return (
     <React.Fragment>
       <Toaster />
@@ -43,11 +43,27 @@ const App = () => {
         <Route
           path="/admin/*"
           element={
-            user ? (
+            isAuthenticated ? (
               <Layout />
             ) : (
-              <div className="min-h-screen flex justify-center items-center">
-                <SignIn fallbackRedirectUrl={"/admin"} />
+              <div className="min-h-screen flex items-center justify-center px-6">
+                <div className="max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+                  <p className="text-xs uppercase tracking-[0.35em] text-primary/80">
+                    Admin Access
+                  </p>
+                  <h2 className="mt-3 text-3xl font-semibold">
+                    Sign in your way
+                  </h2>
+                  <p className="mt-3 text-sm text-gray-400">
+                    Use the QuickShow manual flow, or the separate Clerk flow from the login modal.
+                  </p>
+                  <button
+                    onClick={openAuthModal}
+                    className="mt-6 rounded-full bg-primary px-6 py-3 font-medium transition hover:bg-primary-dull"
+                  >
+                    Open login options
+                  </button>
+                </div>
               </div>
             )
           }
@@ -59,6 +75,7 @@ const App = () => {
         </Route>
       </Routes>
       {!isAdminRoute && <Footer />}
+      <AuthModal />
     </React.Fragment>
   );
 };

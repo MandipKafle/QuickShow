@@ -7,11 +7,13 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { assets } from "../../assets/assets";
+import { useAppContext } from "../../context/AppContext";
 
 const AdminSidebar = () => {
+  const { adminProfile } = useAppContext();
   const user = {
-    firstName: "Admin",
-    lastName: "User",
+    firstName: adminProfile?.source === "env" ? "Env" : "Clerk",
+    lastName: "Admin",
     imageUrl: assets.profile,
   };
 
@@ -38,8 +40,7 @@ const AdminSidebar = () => {
         alt="sidebar"
       />
       <p className="mt-2 text-base max-md:hidden">
-        {user.firstName}
-        {user.lastName}
+        {user.firstName} {user.lastName}
       </p>
       <div className="w-full">
         {adminNavLinks.map((link, index) => (

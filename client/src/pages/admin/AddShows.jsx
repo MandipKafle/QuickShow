@@ -7,7 +7,7 @@ import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 
 const AddShows = () => {
-  const { axios, getToken, user, image_base_url } = useAppContext();
+  const { axios, getAuthHeaders, isAuthenticated, image_base_url } = useAppContext();
   const currency = import.meta.env.VITE_CURRENCY || "Rs.";
 
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
@@ -20,12 +20,17 @@ const AddShows = () => {
   const fetchNowPlayingMovies = async () => {
     try {
       const { data } = await axios.get("/api/show/now-playing", {
-        headers: { Authorization: `Bearer ${await getToken()}` },
+        headers: await getAuthHeaders(),
       });
       if (data.success) {
         setNowPlayingMovies(data.movies);
+      } else {
+        toast.error(data.message || "Unable to load now playing movies");
       }
     } catch (error) {
+      const message =
+        error?.response?.data?.message || error.message || "Error fetching movies";
+      toast.error(message);
       console.error("Error fetching movies", error);
     }
   };
@@ -83,7 +88,7 @@ const AddShows = () => {
       };
 
       const { data } = await axios.post("/api/show/add", payload, {
-        headers: { Authorization: `Bearer ${await getToken()}` },
+        headers: await getAuthHeaders(),
       });
 
       if (data.success) {
@@ -95,17 +100,20 @@ const AddShows = () => {
         toast.error(data.message);
       }
     } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error.message ||
+        "An error occurred while adding the show";
       console.error("Submission error:", error);
-      toast.error("An error occured. Please try again");
+      toast.error(message);
     }
     setAddingShow(false);
   };
   useEffect(() => {
-    if (user) {
+    if (isAuthenticated) {
       fetchNowPlayingMovies();
     }
-    fetchNowPlayingMovies();
-  }, [user]);
+  }, [isAuthenticated]);
 
   return nowPlayingMovies.length > 0 ? (
     <>
