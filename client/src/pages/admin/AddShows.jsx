@@ -16,6 +16,17 @@ const AddShows = () => {
   const [dateTimeInput, setDateTimeInput] = useState("");
   const [showPrice, setshowPrice] = useState("");
   const [addingShow, setAddingShow] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoFileName, setVideoFileName] = useState("");
+
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Unable to read selected video"));
+      reader.readAsDataURL(file);
+    });
 
   const fetchNowPlayingMovies = async () => {
     try {
@@ -81,10 +92,19 @@ const AddShows = () => {
         }),
       );
 
+      const uploadedVideo = videoFile
+        ? {
+            fileName: videoFile.name,
+            dataUrl: await readFileAsDataUrl(videoFile),
+          }
+        : null;
+
       const payload = {
         movieId: selectedMovie,
         showsInput,
         showPrice: Number(showPrice),
+        videoUrl: videoUrl.trim(),
+        uploadedVideo,
       };
 
       const { data } = await axios.post("/api/show/add", payload, {
@@ -96,6 +116,9 @@ const AddShows = () => {
         setSelectedMovie(null);
         setDateTimeSelection({});
         setshowPrice("");
+        setVideoUrl("");
+        setVideoFile(null);
+        setVideoFileName("");
       } else {
         toast.error(data.message);
       }
@@ -109,6 +132,13 @@ const AddShows = () => {
     }
     setAddingShow(false);
   };
+
+  const handleVideoSelection = (event) => {
+    const file = event.target.files?.[0];
+    setVideoFile(file || null);
+    setVideoFileName(file?.name || "");
+  };
+
   useEffect(() => {
     if (isAuthenticated) {
       fetchNowPlayingMovies();
@@ -192,6 +222,37 @@ const AddShows = () => {
             Add Time
           </button>
         </div>
+      </div>
+
+      <div className="mt-8 max-w-2xl">
+        <label className="mb-2 block text-sm font-medium">
+          Movie Video URL
+        </label>
+        <input
+          type="url"
+          value={videoUrl}
+          onChange={(event) => setVideoUrl(event.target.value)}
+          placeholder="Paste a YouTube or hosted movie URL"
+          className="w-full rounded-md border border-gray-600 bg-transparent px-3 py-2 outline-none"
+        />
+        <p className="mt-2 text-xs text-gray-400">
+          Use this for YouTube or another hosted player link.
+        </p>
+      </div>
+
+      <div className="mt-6 max-w-2xl">
+        <label className="mb-2 block text-sm font-medium">
+          Upload Local Movie File
+        </label>
+        <input
+          type="file"
+          accept="video/*"
+          onChange={handleVideoSelection}
+          className="block w-full cursor-pointer rounded-md border border-dashed border-gray-600 bg-transparent px-3 py-2 text-sm"
+        />
+        <p className="mt-2 text-xs text-gray-400">
+          Uploaded file takes priority over the URL field. Current pick: {videoFileName || "none"}
+        </p>
       </div>
 
       {/* Display Selected Time */}

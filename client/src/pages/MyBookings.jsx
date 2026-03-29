@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ReactPlayer from "react-player";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import Loading from "../components/Loading";
@@ -11,13 +12,21 @@ import { redirectToPayment } from "../lib/paymentRedirect";
 import { useAppContext } from "../context/AppContext";
 
 const MyBookings = () => {
-  const { axios, getAuthHeaders, user, image_base_url } = useAppContext();
+  const {
+    axios,
+    getAuthHeaders,
+    user,
+    image_base_url,
+    openAuthModal,
+  } = useAppContext();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [watchLoadingId, setWatchLoadingId] = useState("");
+  const [activeVideo, setActiveVideo] = useState(null);
 
   const getMyBookings = async () => {
     try {
@@ -26,7 +35,13 @@ const MyBookings = () => {
       });
 
       if (data.success) {
-        setBookings(data.bookings);
+        setBookings(
+          data.bookings.map((booking) => ({
+            ...booking,
+            seatsBooked: booking.seatsBooked || booking.bookedSeats.length,
+            watchCount: booking.watchCount || 0,
+          })),
+        );
       }
     } catch (error) {
       console.log(error);
@@ -70,6 +85,46 @@ const MyBookings = () => {
     } finally {
       setIsSubmitting(false);
       setSelectedBooking(null);
+    }
+  };
+
+  const handleWatchNow = async (booking) => {
+    try {
+      setWatchLoadingId(booking._id);
+
+      const { data } = await axios.post(
+        "/api/booking/watch",
+        { bookingId: booking._id },
+        { headers: await getAuthHeaders() },
+      );
+
+      if (!data.success) {
+        toast.error(data.message || "Unable to start movie playback");
+        return;
+      }
+
+      setBookings((currentBookings) =>
+        currentBookings.map((item) =>
+          item._id === booking._id
+            ? {
+                ...item,
+                watchCount: data.booking.watchCount,
+                seatsBooked: data.booking.seatsBooked,
+              }
+            : item,
+        ),
+      );
+
+      setActiveVideo({
+        bookingId: booking._id,
+        movieTitle: booking.show.movie.title,
+        videoUrl: data.videoUrl,
+      });
+      toast.success("Movie playback is ready");
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error.message);
+    } finally {
+      setWatchLoadingId("");
     }
   };
 
@@ -183,6 +238,7 @@ const MyBookings = () => {
             </span>
           )}
         </div>
+
         <div className="text-sm">
           <p>
             <span className="text-gray-400">Total Tickets: </span>
@@ -198,10 +254,59 @@ const MyBookings = () => {
               {item.paymentMethod === "esewa" ? "eSewa" : "Stripe"}
             </p>
           )}
+          {item.isPaid && (
+            <p>
+              <span className="text-gray-400">Watch Usage: </span>
+              Watched {item.watchCount} / {item.seatsBooked}
+            </p>
+          )}
         </div>
+
+        {item.isPaid && (
+          <div className="mt-4 flex justify-end">
+            <button
+              onClick={() => handleWatchNow(item)}
+              disabled={
+                watchLoadingId === item._id ||
+                item.watchCount >= item.seatsBooked
+              }
+              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                item.watchCount >= item.seatsBooked
+                  ? "cursor-not-allowed border border-white/10 bg-white/5 text-gray-500"
+                  : "cursor-pointer bg-primary text-black hover:bg-primary-dull"
+              }`}
+            >
+              {watchLoadingId === item._id
+                ? "Starting..."
+                : item.watchCount >= item.seatsBooked
+                  ? "Watch Limit Reached"
+                  : "Watch Now"}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
+
+  if (!user) {
+    return (
+      <div className="relative min-h-[70vh] px-6 pt-30 md:px-16 md:pt-40 lg:px-40">
+        <BlurCircle top="100px" left="100px" />
+        <div className="mx-auto max-w-3xl rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+          <h1 className="text-2xl font-semibold">Sign in to view your bookings</h1>
+          <p className="mt-3 text-sm text-gray-400">
+            Watching booked movies is available only for authenticated users.
+          </p>
+          <button
+            onClick={openAuthModal}
+            className="mt-6 rounded-full bg-primary px-6 py-3 font-medium transition hover:bg-primary-dull"
+          >
+            Open login options
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return !isLoading ? (
     <div className="relative min-h-[80vh] px-6 pt-30 md:px-16 md:pt-40 lg:px-40">
@@ -209,6 +314,34 @@ const MyBookings = () => {
       <div>
         <BlurCircle bottom="0px" left="600px" />
       </div>
+
+      {activeVideo && (
+        <div className="mb-10 max-w-4xl overflow-hidden rounded-3xl border border-primary/20 bg-black/30">
+          <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
+            <div>
+              <p className="text-xs uppercase tracking-[0.25em] text-primary/80">
+                Now Playing
+              </p>
+              <h2 className="mt-1 text-xl font-semibold">{activeVideo.movieTitle}</h2>
+            </div>
+            <button
+              onClick={() => setActiveVideo(null)}
+              className="rounded-full border border-white/15 px-4 py-2 text-sm text-gray-300 transition hover:bg-white/10"
+            >
+              Close Player
+            </button>
+          </div>
+          <div className="aspect-video bg-black">
+            <ReactPlayer
+              src={activeVideo.videoUrl}
+              controls
+              playing
+              width="100%"
+              height="100%"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="max-w-4xl">
         <div className="flex items-end justify-between gap-4">

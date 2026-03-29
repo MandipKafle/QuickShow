@@ -1,6 +1,47 @@
 import axios from "axios";
+import fs from "fs";
+import path from "path";
 import Movie from "../models/movie.js";
 import Show from "../models/show.js";
+
+const localVideoRoot = path.join(process.cwd(), "uploads", "videos");
+
+const saveUploadedVideo = async (movieId, uploadedVideo) => {
+  if (!uploadedVideo?.dataUrl) return "";
+
+  const matches = uploadedVideo.dataUrl.match(/^data:(.+);base64,(.+)$/);
+  if (!matches) {
+    throw new Error("Invalid uploaded video format");
+  }
+
+  await fs.promises.mkdir(localVideoRoot, { recursive: true });
+
+  const originalExtension = path.extname(uploadedVideo.fileName || "").toLowerCase();
+  const safeExtension = originalExtension || ".mp4";
+  const fileName = `${movieId}-${Date.now()}${safeExtension}`;
+  const absolutePath = path.join(localVideoRoot, fileName);
+
+  await fs.promises.writeFile(absolutePath, Buffer.from(matches[2], "base64"));
+
+  return `/uploads/videos/${fileName}`;
+};
+
+const removeLocalVideoIfNeeded = async (videoUrl) => {
+  if (!videoUrl || /^https?:\/\//i.test(videoUrl)) return;
+
+  const absolutePath = path.resolve(process.cwd(), videoUrl.replace(/^[/\\]+/, ""));
+  const normalizedRoot = path.resolve(localVideoRoot);
+
+  if (!absolutePath.startsWith(normalizedRoot)) return;
+
+  try {
+    await fs.promises.unlink(absolutePath);
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("Unable to remove previous local video", error.message);
+    }
+  }
+};
 
 //API to get now playing movies from TMDB API
 export const getNowPlayingMovies = async (req, res) => {
@@ -27,7 +68,8 @@ export const getNowPlayingMovies = async (req, res) => {
 //API to add a new show to the database
 export const addShow = async (req, res) => {
   try {
-    const { movieId, showsInput, showPrice } = req.body;
+    const { movieId, showsInput, showPrice, videoUrl, uploadedVideo } = req.body;
+    const trimmedVideoUrl = videoUrl?.trim?.() || "";
 
     let movie = await Movie.findById(movieId);
 
@@ -69,10 +111,31 @@ export const addShow = async (req, res) => {
         tagline: movieApiData.tagline || "",
         vote_average: movieApiData.vote_average,
         runtime: movieApiData.runtime,
+        videoUrl: "",
       };
 
       //Add movie to the database
       movie = await Movie.create(movieDetails);
+    }
+
+    let nextVideoUrl = movie.videoUrl || "";
+
+    if (uploadedVideo?.dataUrl) {
+      const uploadedVideoPath = await saveUploadedVideo(movieId, uploadedVideo);
+      if (nextVideoUrl && nextVideoUrl !== uploadedVideoPath) {
+        await removeLocalVideoIfNeeded(nextVideoUrl);
+      }
+      nextVideoUrl = uploadedVideoPath;
+    } else if (trimmedVideoUrl) {
+      if (nextVideoUrl && nextVideoUrl !== trimmedVideoUrl) {
+        await removeLocalVideoIfNeeded(nextVideoUrl);
+      }
+      nextVideoUrl = trimmedVideoUrl;
+    }
+
+    if (nextVideoUrl !== (movie.videoUrl || "")) {
+      movie.videoUrl = nextVideoUrl;
+      await movie.save();
     }
 
     const showsToCreate = [];

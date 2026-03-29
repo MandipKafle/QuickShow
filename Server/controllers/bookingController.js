@@ -1,4 +1,7 @@
 import Stripe from "stripe";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { inngest } from "../inngest/index.js";
 import Booking from "../models/booking.js";
 import Show from "../models/show.js";
@@ -16,6 +19,9 @@ import {
 
 const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
 const supportedPaymentMethods = ["stripe", "esewa"];
+const localVideoRoot = path.join(process.cwd(), "uploads", "videos");
+const watchTokenSecret = process.env.WATCH_TOKEN_SECRET || "quickshow-watch-secret";
+const watchTokenLifetimeMs = 1000 * 60 * 30;
 
 const checkSeatsAvailability = async (showId, selectedSeats) => {
   try {
@@ -43,6 +49,84 @@ const getClientBaseUrl = (req) => req.headers.origin || process.env.CLIENT_URL;
 
 const getPaymentMethod = (paymentMethod) =>
   supportedPaymentMethods.includes(paymentMethod) ? paymentMethod : "stripe";
+
+const getSeatLimit = (booking) =>
+  Number(booking?.seatsBooked || booking?.bookedSeats?.length || 0);
+
+const isExternalVideoUrl = (videoUrl) => /^https?:\/\//i.test(videoUrl || "");
+
+const signWatchPayload = (payload) => {
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", watchTokenSecret)
+    .update(encodedPayload)
+    .digest("base64url");
+
+  return `${encodedPayload}.${signature}`;
+};
+
+const verifyWatchToken = (token) => {
+  if (!token || !token.includes(".")) {
+    throw new Error("Invalid watch token");
+  }
+
+  const [encodedPayload, signature] = token.split(".");
+  const expectedSignature = crypto
+    .createHmac("sha256", watchTokenSecret)
+    .update(encodedPayload)
+    .digest("base64url");
+
+  if (signature !== expectedSignature) {
+    throw new Error("Invalid watch token");
+  }
+
+  const payload = JSON.parse(
+    Buffer.from(encodedPayload, "base64url").toString("utf-8"),
+  );
+
+  if (!payload.exp || payload.exp < Date.now()) {
+    throw new Error("Watch token expired");
+  }
+
+  return payload;
+};
+
+const getPlaybackUrl = ({ req, bookingId, userId, videoUrl }) => {
+  if (!videoUrl) return "";
+
+  if (isExternalVideoUrl(videoUrl)) {
+    return videoUrl;
+  }
+
+  const token = signWatchPayload({
+    bookingId,
+    userId,
+    videoUrl,
+    exp: Date.now() + watchTokenLifetimeMs,
+  });
+
+  return `${getServerBaseUrl(req)}/api/booking/watch/stream/${bookingId}?token=${encodeURIComponent(token)}`;
+};
+
+const getVideoContentType = (filePath) => {
+  const extension = path.extname(filePath).toLowerCase();
+
+  switch (extension) {
+    case ".mp4":
+      return "video/mp4";
+    case ".webm":
+      return "video/webm";
+    case ".ogg":
+    case ".ogv":
+      return "video/ogg";
+    case ".mov":
+      return "video/quicktime";
+    case ".m3u8":
+      return "application/vnd.apple.mpegurl";
+    default:
+      return "application/octet-stream";
+  }
+};
 
 const createStripeCheckoutSession = async ({
   booking,
@@ -165,6 +249,8 @@ export const createBooking = async (req, res) => {
       show: showId,
       amount: showData.showPrice * selectedSeats.length,
       bookedSeats: selectedSeats,
+      seatsBooked: selectedSeats.length,
+      watchCount: 0,
       isPaid: false,
       paymentMethod: getPaymentMethod(paymentMethod),
     });
@@ -433,5 +519,171 @@ export const getOccupiedSeats = async (req, res) => {
   } catch (error) {
     console.log(error.message);
     res.json({ success: false, message: error.message });
+  }
+};
+
+export const startWatchingMovie = async (req, res) => {
+  try {
+    const { userId } = req.auth();
+    if (await isAdminUser(userId)) {
+      return res.json({
+        success: false,
+        message: "Admins do not have booking watch access",
+      });
+    }
+
+    const { bookingId } = req.body;
+    if (!bookingId) {
+      return res.json({ success: false, message: "Booking id is required" });
+    }
+
+    const existingBooking = await Booking.findOne({
+      _id: bookingId,
+      user: userId,
+      isPaid: true,
+    }).populate({
+      path: "show",
+      populate: { path: "movie" },
+    });
+
+    if (!existingBooking) {
+      return res.json({
+        success: false,
+        message: "Booking not found or access denied",
+      });
+    }
+
+    const seatsBooked = getSeatLimit(existingBooking);
+    if (!seatsBooked) {
+      return res.json({
+        success: false,
+        message: "This booking has no watch access available",
+      });
+    }
+
+    const rawVideoUrl = existingBooking.show?.movie?.videoUrl?.trim?.() || "";
+    if (!rawVideoUrl) {
+      return res.json({
+        success: false,
+        message: "Video is not available for this movie yet",
+      });
+    }
+
+    const updatedBooking = await Booking.findOneAndUpdate(
+      {
+        _id: bookingId,
+        user: userId,
+        isPaid: true,
+        $or: [{ watchCount: { $exists: false } }, { watchCount: { $lt: seatsBooked } }],
+      },
+      {
+        $inc: { watchCount: 1 },
+        $set: { seatsBooked },
+      },
+      { new: true },
+    ).populate({
+      path: "show",
+      populate: { path: "movie" },
+    });
+
+    if (!updatedBooking) {
+      return res.json({
+        success: false,
+        message: "Watch limit reached for this booking",
+      });
+    }
+
+    return res.json({
+      success: true,
+      videoUrl: getPlaybackUrl({
+        req,
+        bookingId: updatedBooking._id.toString(),
+        userId,
+        videoUrl: rawVideoUrl,
+      }),
+      booking: {
+        _id: updatedBooking._id,
+        watchCount: updatedBooking.watchCount,
+        seatsBooked,
+      },
+    });
+  } catch (error) {
+    console.log(error.message);
+    return res.json({ success: false, message: error.message });
+  }
+};
+
+export const streamWatchedMovie = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const { token } = req.query;
+    const payload = verifyWatchToken(token);
+
+    if (payload.bookingId !== bookingId) {
+      return res.status(403).json({ success: false, message: "Invalid access token" });
+    }
+
+    const booking = await Booking.findOne({
+      _id: bookingId,
+      user: payload.userId,
+      isPaid: true,
+    }).populate({
+      path: "show",
+      populate: { path: "movie" },
+    });
+
+    if (!booking) {
+      return res.status(404).json({ success: false, message: "Booking not found" });
+    }
+
+    const videoUrl = booking.show?.movie?.videoUrl || "";
+    if (!videoUrl || isExternalVideoUrl(videoUrl) || videoUrl !== payload.videoUrl) {
+      return res.status(403).json({ success: false, message: "Video access denied" });
+    }
+
+    const relativeVideoPath = videoUrl.replace(/^[/\\]+/, "");
+    const absoluteVideoPath = path.resolve(process.cwd(), relativeVideoPath);
+    const normalizedRoot = path.resolve(localVideoRoot);
+
+    if (!absoluteVideoPath.startsWith(normalizedRoot)) {
+      return res.status(403).json({ success: false, message: "Video path is invalid" });
+    }
+
+    const stats = await fs.promises.stat(absoluteVideoPath);
+    const range = req.headers.range;
+    const contentType = getVideoContentType(absoluteVideoPath);
+
+    if (range) {
+      const [startPart, endPart] = range.replace(/bytes=/, "").split("-");
+      const start = Number(startPart);
+      const end = endPart ? Number(endPart) : stats.size - 1;
+
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || end >= stats.size) {
+        return res.status(416).end();
+      }
+
+      res.writeHead(206, {
+        "Content-Range": `bytes ${start}-${end}/${stats.size}`,
+        "Accept-Ranges": "bytes",
+        "Content-Length": end - start + 1,
+        "Content-Type": contentType,
+        "Cache-Control": "private, max-age=0, no-store",
+      });
+
+      fs.createReadStream(absoluteVideoPath, { start, end }).pipe(res);
+      return;
+    }
+
+    res.writeHead(200, {
+      "Content-Length": stats.size,
+      "Content-Type": contentType,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "private, max-age=0, no-store",
+    });
+
+    fs.createReadStream(absoluteVideoPath).pipe(res);
+  } catch (error) {
+    console.log(error.message);
+    res.status(403).json({ success: false, message: error.message });
   }
 };

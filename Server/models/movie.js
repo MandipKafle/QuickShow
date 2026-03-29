@@ -14,6 +14,7 @@ const movieSchema = new mongoose.Schema(
     casts: { type: Array, required: true },
     vote_average: { type: Number, required: true },
     runtime: { type: Number, required: true },
+    videoUrl: { type: String, default: "" },
   },
   { timestamps: true }
 );

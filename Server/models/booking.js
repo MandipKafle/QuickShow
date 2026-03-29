@@ -6,6 +6,8 @@ const bookingSchema = new mongoose.Schema(
     show: { type: String, required: true, ref: "Show" },
     amount: { type: Number, required: true },
     bookedSeats: { type: Array, required: true },
+    seatsBooked: { type: Number, default: 0 },
+    watchCount: { type: Number, default: 0 },
     isPaid: { type: Boolean, required: true },
     paymentMethod: {
       type: String,
