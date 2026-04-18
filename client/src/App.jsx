@@ -20,7 +20,7 @@ import AuthModal from "./components/AuthModal.jsx";
 
 const App = () => {
   const isAdminRoute = useLocation().pathname.startsWith("/admin");
-  const { user, isAdmin, isAuthenticated, openAuthModal } = useAppContext();
+  const { isAdmin, isAuthenticated, openAuthModal } = useAppContext();
   return (
     <React.Fragment>
       <Toaster />
@@ -43,7 +43,7 @@ const App = () => {
         <Route
           path="/admin/*"
           element={
-            isAuthenticated ? (
+            isAdmin ? (
               <Layout />
             ) : (
               <div className="min-h-screen flex items-center justify-center px-6">
@@ -52,16 +52,18 @@ const App = () => {
                     Admin Access
                   </p>
                   <h2 className="mt-3 text-3xl font-semibold">
-                    Sign in your way
+                    {isAuthenticated ? "Admin access required" : "Sign in your way"}
                   </h2>
                   <p className="mt-3 text-sm text-gray-400">
-                    Use the QuickShow manual flow, or the separate Clerk flow from the login modal.
+                    {isAuthenticated
+                      ? "This account is signed in but does not have admin access."
+                      : "Use the QuickShow manual flow, or the separate Clerk flow from the login modal."}
                   </p>
                   <button
                     onClick={openAuthModal}
                     className="mt-6 rounded-full bg-primary px-6 py-3 font-medium transition hover:bg-primary-dull"
                   >
-                    Open login options
+                    {isAuthenticated ? "Switch account" : "Open login options"}
                   </button>
                 </div>
               </div>

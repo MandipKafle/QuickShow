@@ -6,6 +6,31 @@ import Show from "../models/show.js";
 
 const localVideoRoot = path.join(process.cwd(), "uploads", "videos");
 
+const buildShowWindow = (showDateTime, runtimeMinutes, movieId, movieTitle) => {
+  const start = new Date(showDateTime);
+  const runtimeMs = Math.max(Number(runtimeMinutes) || 0, 0) * 60 * 1000;
+
+  return {
+    movieId,
+    movieTitle,
+    start,
+    end: new Date(start.getTime() + runtimeMs),
+  };
+};
+
+const showsOverlap = (firstWindow, secondWindow) =>
+  firstWindow.start.getTime() === secondWindow.start.getTime() ||
+  (firstWindow.start < secondWindow.end && secondWindow.start < firstWindow.end);
+
+const formatConflictMessage = (incomingWindow, existingWindow) => {
+  const startLabel = incomingWindow.start.toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  return `Cannot add "${incomingWindow.movieTitle}" at ${startLabel} because it overlaps with "${existingWindow.movieTitle}".`;
+};
+
 const saveUploadedVideo = async (movieId, uploadedVideo) => {
   if (!uploadedVideo?.dataUrl) return "";
 
@@ -16,7 +41,9 @@ const saveUploadedVideo = async (movieId, uploadedVideo) => {
 
   await fs.promises.mkdir(localVideoRoot, { recursive: true });
 
-  const originalExtension = path.extname(uploadedVideo.fileName || "").toLowerCase();
+  const originalExtension = path
+    .extname(uploadedVideo.fileName || "")
+    .toLowerCase();
   const safeExtension = originalExtension || ".mp4";
   const fileName = `${movieId}-${Date.now()}${safeExtension}`;
   const absolutePath = path.join(localVideoRoot, fileName);
@@ -29,7 +56,10 @@ const saveUploadedVideo = async (movieId, uploadedVideo) => {
 const removeLocalVideoIfNeeded = async (videoUrl) => {
   if (!videoUrl || /^https?:\/\//i.test(videoUrl)) return;
 
-  const absolutePath = path.resolve(process.cwd(), videoUrl.replace(/^[/\\]+/, ""));
+  const absolutePath = path.resolve(
+    process.cwd(),
+    videoUrl.replace(/^[/\\]+/, ""),
+  );
   const normalizedRoot = path.resolve(localVideoRoot);
 
   if (!absolutePath.startsWith(normalizedRoot)) return;
@@ -68,7 +98,8 @@ export const getNowPlayingMovies = async (req, res) => {
 //API to add a new show to the database
 export const addShow = async (req, res) => {
   try {
-    const { movieId, showsInput, showPrice, videoUrl, uploadedVideo } = req.body;
+    const { movieId, showsInput, showPrice, videoUrl, uploadedVideo } =
+      req.body;
     const trimmedVideoUrl = videoUrl?.trim?.() || "";
 
     let movie = await Movie.findById(movieId);
@@ -139,18 +170,91 @@ export const addShow = async (req, res) => {
     }
 
     const showsToCreate = [];
+    const requestedShowWindows = [];
     showsInput.forEach((show) => {
       const showDate = show.date;
       show.time.forEach((time) => {
         const dateTimeString = `${showDate}T${time}`;
+        const showDateTime = new Date(dateTimeString);
+        const requestedWindow = buildShowWindow(
+          showDateTime,
+          movie.runtime,
+          movieId,
+          movie.title,
+        );
+
+        requestedShowWindows.push(requestedWindow);
         showsToCreate.push({
           movie: movieId,
-          showDateTime: new Date(dateTimeString),
+          showDateTime,
           showPrice,
           occupiedSeats: {},
         });
       });
     });
+
+    for (let index = 0; index < requestedShowWindows.length; index += 1) {
+      const currentWindow = requestedShowWindows[index];
+
+      for (
+        let compareIndex = index + 1;
+        compareIndex < requestedShowWindows.length;
+        compareIndex += 1
+      ) {
+        const compareWindow = requestedShowWindows[compareIndex];
+
+        if (showsOverlap(currentWindow, compareWindow)) {
+          return res.json({
+            success: false,
+            message:
+              "Two new shows in this submission overlap. Please pick non-conflicting times.",
+          });
+        }
+      }
+    }
+
+    if (requestedShowWindows.length > 0) {
+      const earliestStart = new Date(
+        Math.min(...requestedShowWindows.map((window) => window.start.getTime())),
+      );
+      const latestEnd = new Date(
+        Math.max(...requestedShowWindows.map((window) => window.end.getTime())),
+      );
+
+      const existingShows = await Show.find({
+        showDateTime: { $lt: latestEnd },
+      }).populate("movie");
+
+      for (const requestedWindow of requestedShowWindows) {
+        const conflictingShow = existingShows.find((existingShow) => {
+          const existingWindow = buildShowWindow(
+            existingShow.showDateTime,
+            existingShow.movie?.runtime,
+            existingShow.movie?._id,
+            existingShow.movie?.title || "Existing show",
+          );
+
+          return (
+            existingWindow.end > earliestStart &&
+            showsOverlap(requestedWindow, existingWindow)
+          );
+        });
+
+        if (conflictingShow) {
+          const conflictingWindow = buildShowWindow(
+            conflictingShow.showDateTime,
+            conflictingShow.movie?.runtime,
+            conflictingShow.movie?._id,
+            conflictingShow.movie?.title || "Existing show",
+          );
+
+          return res.json({
+            success: false,
+            message: formatConflictMessage(requestedWindow, conflictingWindow),
+          });
+        }
+      }
+    }
 
     if (showsToCreate.length > 0) {
       await Show.insertMany(showsToCreate);
@@ -177,7 +281,7 @@ export const getShows = async (req, res) => {
 
       if (!uniqueMoviesMap.has(movie._id.toString())) {
         try {
-          // 🎬 Fetch trailer from TMDB
+          //  Fetch trailer from TMDB
           const { data } = await axios.get(
             `https://api.themoviedb.org/3/movie/${movie._id}/videos`,
             {

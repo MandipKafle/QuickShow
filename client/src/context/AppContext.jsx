@@ -156,6 +156,7 @@ export const AppProvider = ({ children }) => {
   const value = {
     axios,
     fetchIsAdmin,
+    fetchShows,
     user,
     getToken,
     getAuthHeaders,

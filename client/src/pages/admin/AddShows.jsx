@@ -7,7 +7,13 @@ import { useAppContext } from "../../context/AppContext";
 import toast from "react-hot-toast";
 
 const AddShows = () => {
-  const { axios, getAuthHeaders, isAuthenticated, image_base_url } = useAppContext();
+  const {
+    axios,
+    fetchShows,
+    getAuthHeaders,
+    image_base_url,
+    isAdmin,
+  } = useAppContext();
   const currency = import.meta.env.VITE_CURRENCY || "Rs.";
 
   const [nowPlayingMovies, setNowPlayingMovies] = useState([]);
@@ -75,16 +81,13 @@ const AddShows = () => {
   };
 
   const handleSubmit = async () => {
+    if (!selectedMovie || Object.keys(dateTimeSelection).length === 0 || !showPrice) {
+      toast("Missing required fields");
+      return;
+    }
+
     try {
       setAddingShow(true);
-      if (
-        !selectedMovie ||
-        Object.keys(dateTimeSelection).length === 0 ||
-        !showPrice
-      ) {
-        return toast("Missing required fields");
-      }
-
       const showsInput = Object.entries(dateTimeSelection).map(
         ([date, time]) => ({
           date,
@@ -113,8 +116,10 @@ const AddShows = () => {
 
       if (data.success) {
         toast.success(data.message);
+        await fetchShows();
         setSelectedMovie(null);
         setDateTimeSelection({});
+        setDateTimeInput("");
         setshowPrice("");
         setVideoUrl("");
         setVideoFile(null);
@@ -130,7 +135,9 @@ const AddShows = () => {
       console.error("Submission error:", error);
       toast.error(message);
     }
-    setAddingShow(false);
+    finally {
+      setAddingShow(false);
+    }
   };
 
   const handleVideoSelection = (event) => {
@@ -140,10 +147,10 @@ const AddShows = () => {
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAdmin) {
       fetchNowPlayingMovies();
     }
-  }, [isAuthenticated]);
+  }, [isAdmin]);
 
   return nowPlayingMovies.length > 0 ? (
     <>
@@ -287,9 +294,9 @@ const AddShows = () => {
       <button
         onClick={handleSubmit}
         disabled={addingShow}
-        className="bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer"
+        className="bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
       >
-        Add Show
+        {addingShow ? "Adding..." : "Add Show"}
       </button>
     </>
   ) : (

@@ -24,18 +24,24 @@ const getClerkErrorMessage = (error, fallbackMessage) =>
   fallbackMessage;
 
 const isAlreadyVerifiedError = (error) =>
-  getClerkErrorMessage(error, "").toLowerCase().includes("already been verified");
+  getClerkErrorMessage(error, "")
+    .toLowerCase()
+    .includes("already been verified");
 
 const AuthModal = () => {
-  const {
-    authModalOpen,
-    closeAuthModal,
-    loginAdmin,
-    authRefreshKey,
-  } = useAppContext();
+  const { authModalOpen, closeAuthModal, loginAdmin, authRefreshKey } =
+    useAppContext();
   const { openSignIn, openSignUp } = useClerk();
-  const { isLoaded: signInLoaded, signIn, setActive: setActiveSignIn } = useSignIn();
-  const { isLoaded: signUpLoaded, signUp, setActive: setActiveSignUp } = useSignUp();
+  const {
+    isLoaded: signInLoaded,
+    signIn,
+    setActive: setActiveSignIn,
+  } = useSignIn();
+  const {
+    isLoaded: signUpLoaded,
+    signUp,
+    setActive: setActiveSignUp,
+  } = useSignUp();
 
   const [tab, setTab] = useState("user");
   const [userMode, setUserMode] = useState("login");
@@ -54,7 +60,10 @@ const AuthModal = () => {
   const [loading, setLoading] = useState(false);
 
   const clerkReady = signInLoaded && signUpLoaded;
-  const showOtpStep = useMemo(() => Boolean(verificationMode), [verificationMode]);
+  const showOtpStep = useMemo(
+    () => Boolean(verificationMode),
+    [verificationMode],
+  );
 
   const resetUserForm = () =>
     setUserForm({
@@ -216,7 +225,10 @@ const AuthModal = () => {
 
       toast.error("Verification needs one more step in Clerk settings");
     } catch (error) {
-      if (isAlreadyVerifiedError(error) && (await completeExistingSignUpAttempt())) {
+      if (
+        isAlreadyVerifiedError(error) &&
+        (await completeExistingSignUpAttempt())
+      ) {
         return;
       }
 
@@ -327,7 +339,9 @@ const AuthModal = () => {
                   type="button"
                   onClick={() => setUserMode("login")}
                   className={`rounded-2xl px-4 py-2.5 transition ${
-                    userMode === "login" ? "bg-primary text-white" : "text-gray-400"
+                    userMode === "login"
+                      ? "bg-primary text-white"
+                      : "text-gray-400"
                   }`}
                 >
                   Login
@@ -336,7 +350,9 @@ const AuthModal = () => {
                   type="button"
                   onClick={() => setUserMode("signup")}
                   className={`rounded-2xl px-4 py-2.5 transition ${
-                    userMode === "signup" ? "bg-primary text-white" : "text-gray-400"
+                    userMode === "signup"
+                      ? "bg-primary text-white"
+                      : "text-gray-400"
                   }`}
                 >
                   Sign up
@@ -361,7 +377,10 @@ const AuthModal = () => {
                 placeholder="Password"
                 value={userForm.password}
                 onChange={(event) =>
-                  setUserForm((prev) => ({ ...prev, password: event.target.value }))
+                  setUserForm((prev) => ({
+                    ...prev,
+                    password: event.target.value,
+                  }))
                 }
                 className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-primary"
               />
@@ -374,7 +393,10 @@ const AuthModal = () => {
                   placeholder="Full name"
                   value={userForm.fullName}
                   onChange={(event) =>
-                    setUserForm((prev) => ({ ...prev, fullName: event.target.value }))
+                    setUserForm((prev) => ({
+                      ...prev,
+                      fullName: event.target.value,
+                    }))
                   }
                   className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-primary"
                 />
@@ -383,7 +405,10 @@ const AuthModal = () => {
                   placeholder="Password"
                   value={userForm.password}
                   onChange={(event) =>
-                    setUserForm((prev) => ({ ...prev, password: event.target.value }))
+                    setUserForm((prev) => ({
+                      ...prev,
+                      password: event.target.value,
+                    }))
                   }
                   className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-primary"
                 />
@@ -392,7 +417,10 @@ const AuthModal = () => {
                   placeholder="Re-enter password"
                   value={userForm.confirmPassword}
                   onChange={(event) =>
-                    setUserForm((prev) => ({ ...prev, confirmPassword: event.target.value }))
+                    setUserForm((prev) => ({
+                      ...prev,
+                      confirmPassword: event.target.value,
+                    }))
                   }
                   className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-primary"
                 />
@@ -453,7 +481,10 @@ const AuthModal = () => {
               placeholder="Admin email or username"
               value={adminForm.identifier}
               onChange={(event) =>
-                setAdminForm((prev) => ({ ...prev, identifier: event.target.value }))
+                setAdminForm((prev) => ({
+                  ...prev,
+                  identifier: event.target.value,
+                }))
               }
               className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-primary"
             />
@@ -462,7 +493,10 @@ const AuthModal = () => {
               placeholder="Admin password"
               value={adminForm.password}
               onChange={(event) =>
-                setAdminForm((prev) => ({ ...prev, password: event.target.value }))
+                setAdminForm((prev) => ({
+                  ...prev,
+                  password: event.target.value,
+                }))
               }
               className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-primary"
             />
