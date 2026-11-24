@@ -13,7 +13,7 @@ import authRouter from "./routes/authRoutes.js";
 import { stripeWebhooks } from "./controllers/stripeWebhooks.js";
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 await connectDB();
 
@@ -37,6 +37,10 @@ app.use("/api/admin", adminRouter);
 app.use("/api/user", userRouter);
 app.use("/api/auth", authRouter);
 
-app.listen(port, () =>
-  console.log(`Server running at http://localhost:${port}`),
-);
+if (!process.env.VERCEL) {
+  app.listen(port, () =>
+    console.log(`Server running at http://localhost:${port}`),
+  );
+}
+
+export default app;
