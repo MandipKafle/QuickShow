@@ -38,14 +38,51 @@ const checkSeatsAvailability = async (showId, selectedSeats) => {
   }
 };
 
+const isLocalhostUrl = (url) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(url || "");
+
+const isDeployed = Boolean(
+  process.env.VERCEL || process.env.NODE_ENV === "production",
+);
+
 const getServerBaseUrl = (req) => {
-  if (process.env.SERVER_URL) return process.env.SERVER_URL;
+  const configured = process.env.SERVER_URL;
+
+  if (configured && !(isDeployed && isLocalhostUrl(configured))) {
+    return configured;
+  }
 
   const protocol = req.headers["x-forwarded-proto"] || req.protocol;
   return `${protocol}://${req.get("host")}`;
 };
 
-const getClientBaseUrl = (req) => req.headers.origin || process.env.CLIENT_URL;
+const getClientBaseUrl = (req) => {
+  const origin = req.headers.origin;
+  const configured = process.env.CLIENT_URL;
+
+  if (origin && origin !== "null" && !(isDeployed && isLocalhostUrl(origin))) {
+    return origin;
+  }
+
+  if (configured && !(isDeployed && isLocalhostUrl(configured))) {
+    return configured;
+  }
+
+  return origin || configured || "http://localhost:5173";
+};
+
+const getEsewaClientBaseUrl = (req, rawClientUrl) => {
+  const fromQuery =
+    typeof rawClientUrl === "string" ? rawClientUrl.split("?data=")[0] : "";
+  const candidates = [fromQuery, req.headers.origin, process.env.CLIENT_URL];
+
+  const usable = candidates.find(
+    (url) =>
+      url && url !== "null" && !(isDeployed && isLocalhostUrl(url)),
+  );
+
+  return usable || fromQuery || process.env.CLIENT_URL || getServerBaseUrl(req);
+};
 
 const getPaymentMethod = (paymentMethod) =>
   supportedPaymentMethods.includes(paymentMethod) ? paymentMethod : "stripe";
@@ -346,10 +383,7 @@ export const verifyEsewaPayment = async (req, res) => {
       }
     }
 
-    const clientBaseUrl =
-      (typeof rawClientUrl === "string" ? rawClientUrl.split("?data=")[0] : "") ||
-      process.env.CLIENT_URL ||
-      getServerBaseUrl(req);
+    const clientBaseUrl = getEsewaClientBaseUrl(req, rawClientUrl);
 
     if (!bookingId || !encodedData) {
       console.log("eSewa success callback missing bookingId or data", {
@@ -394,14 +428,23 @@ export const verifyEsewaPayment = async (req, res) => {
       return res.redirect(`${clientBaseUrl}/my-bookings?payment=failed&method=esewa`);
     }
 
-    const statusResponse = await verifyEsewaTransactionStatus({
-      productCode: decodedData.product_code,
-      totalAmount: decodedData.total_amount,
-      transactionUuid: decodedData.transaction_uuid,
-      statusUrl: esewaConfig.statusUrl,
-    });
+    let statusResponse;
+    try {
+      statusResponse = await verifyEsewaTransactionStatus({
+        productCode: decodedData.product_code,
+        totalAmount: decodedData.total_amount,
+        transactionUuid: decodedData.transaction_uuid,
+        statusUrl: esewaConfig.statusUrl,
+      });
+    } catch (statusError) {
+      console.error("eSewa status check error:", statusError.message);
 
-    if (statusResponse.status !== "COMPLETE") {
+      if (statusError.response) {
+        return res.redirect(`${clientBaseUrl}/my-bookings?payment=failed&method=esewa`);
+      }
+    }
+
+    if (statusResponse && statusResponse.status !== "COMPLETE") {
       console.log("eSewa status check failed", { bookingId, statusResponse });
       return res.redirect(`${clientBaseUrl}/my-bookings?payment=failed&method=esewa`);
     }
@@ -438,8 +481,7 @@ export const verifyEsewaPayment = async (req, res) => {
     );
   } catch (error) {
     console.log(error.message);
-    const clientBaseUrl =
-      req.query.clientUrl || process.env.CLIENT_URL || getServerBaseUrl(req);
+    const clientBaseUrl = getEsewaClientBaseUrl(req, req.query.clientUrl);
     return res.redirect(`${clientBaseUrl}/my-bookings?payment=failed&method=esewa`);
   }
 };

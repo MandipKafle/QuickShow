@@ -74,6 +74,7 @@ export const verifyEsewaTransactionStatus = async ({
       total_amount: totalAmount,
       transaction_uuid: transactionUuid,
     },
+    timeout: 8000,
   });
 
   return data;
