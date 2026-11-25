@@ -17,7 +17,7 @@ import {
   verifyEsewaTransactionStatus,
 } from "../utils/paymentHelpers.js";
 
-const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
+const getStripeInstance = () => new Stripe(process.env.STRIPE_SECRET_KEY);
 const supportedPaymentMethods = ["stripe", "esewa"];
 const localVideoRoot = path.join(process.cwd(), "uploads", "videos");
 const watchTokenSecret = process.env.WATCH_TOKEN_SECRET || "quickshow-watch-secret";
@@ -134,7 +134,7 @@ const createStripeCheckoutSession = async ({
   successUrl,
   cancelUrl,
 }) =>
-  stripeInstance.checkout.sessions.create({
+  getStripeInstance().checkout.sessions.create({
     payment_method_types: ["card"],
     mode: "payment",
     line_items: [
@@ -476,7 +476,9 @@ export const verifyStripePayment = async (req, res) => {
       return res.json({ success: true, message: "Booking already paid" });
     }
 
-    const session = await stripeInstance.checkout.sessions.retrieve(sessionId);
+    const session = await getStripeInstance().checkout.sessions.retrieve(
+      sessionId,
+    );
 
     if (
       session.metadata?.bookingId !== bookingId ||

@@ -2,14 +2,14 @@ import Stripe from "stripe";
 import { inngest } from "../inngest/index.js";
 import { markBookingAsPaid } from "../utils/paymentHelpers.js";
 
-const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
-
 export const stripeWebhooks = async (req, res) => {
   const sig = req.headers["stripe-signature"];
 
   let event;
 
   try {
+    const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
+
     event = stripeInstance.webhooks.constructEvent(
       req.body,
       sig,
