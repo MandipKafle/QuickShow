@@ -18,7 +18,7 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
-    "inngest": "^3.48.1",
+    "inngest": "^3.54.2",
     "mongoose": "^9.1.1",
     "nodemailer": "^8.0.2",
     "stripe": "^20.3.1",
