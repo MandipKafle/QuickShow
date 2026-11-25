@@ -5,6 +5,7 @@ import Title from "../../components/admin/Title";
 import { dateFormat } from "../../lib/dateFormat";
 import formatCurrency from "../../lib/formatCurrency";
 import { useAppContext } from "../../context/AppContext";
+import toast from "react-hot-toast";
 
 const ListShows = () => {
   const { axios, getAuthHeaders, isAuthenticated } = useAppContext();
@@ -16,10 +17,16 @@ const ListShows = () => {
       const { data } = await axios.get("/api/admin/all-shows", {
         headers: await getAuthHeaders(),
       });
-      setShows(data.shows);
-      setLoading(false);
+      if (data.success) {
+        setShows(data.shows || []);
+      } else {
+        toast.error(data.message || "Unable to load shows");
+      }
     } catch (error) {
       console.error(error);
+      toast.error("Error loading shows");
+    } finally {
+      setLoading(false);
     }
   };
 

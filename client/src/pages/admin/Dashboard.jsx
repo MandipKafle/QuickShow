@@ -57,12 +57,14 @@ const Dashboard = () => {
 
       if (data.success) {
         setDashboardData(data.dashboardData);
-        setLoading(false);
       } else {
-        toast.error(data.message);
+        toast.error(data.message || "Unable to load dashboard data");
       }
     } catch (error) {
-      toast.error("Error fetching dashboard data", error);
+      console.error(error);
+      toast.error("Error fetching dashboard data");
+    } finally {
+      setLoading(false);
     }
   };
 
