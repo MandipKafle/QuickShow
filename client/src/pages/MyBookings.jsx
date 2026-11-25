@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import Loading from "../components/Loading";
 import BlurCircle from "../components/BlurCircle";
 import PaymentMethodModal from "../components/PaymentMethodModal";
-import timeFormat from "../lib/timeformat";
+import timeFormat from "../lib/timeFormat";
 import { dateFormat } from "../lib/dateFormat";
 import formatCurrency from "../lib/formatCurrency";
 import { redirectToPayment } from "../lib/paymentRedirect";
