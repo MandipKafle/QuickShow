@@ -15,7 +15,14 @@ import { stripeWebhooks } from "./controllers/stripeWebhooks.js";
 const app = express();
 const port = process.env.PORT || 3000;
 
-await connectDB();
+try {
+  await connectDB();
+} catch (error) {
+  console.error(
+    "Starting server without database connection:",
+    error.message,
+  );
+}
 
 app.post(
   "/api/stripe",
