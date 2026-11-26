@@ -19,9 +19,9 @@ It also includes a dedicated **Admin Portal** to manage movies, schedule showtim
 - 💺 **Interactive Seat Selection**: Visual cinema seat layout with real-time seat reservation and pricing.
 - 💳 **Dual Payment Gateways**:
   - **Stripe**: International card payment integration.
-  - **eSewa**: Local Nepalese digital wallet checkout & verification.
-- ⏳ **Automated Seat Release (Inngest)**: Unpaid seat reservations are automatically released after 10 minutes to prevent seat locking.
-- 📧 **Automated Booking Confirmation Emails**: Instant receipt and booking confirmation sent via Brevo (SMTP) upon successful payment.
+  - **eSewa**: Digital wallet checkout & verification.
+- ⏳ **Automated Seat Release**: Unpaid seat reservations are automatically released after a set time to prevent seat locking.
+- 📧 **Automated Booking Confirmation Emails**: Instant receipt and booking confirmation sent via SMTP upon successful payment.
 - 🔐 **Authentication & User Profiles**: Secure authentication, login, sign-up, and session management using Clerk.
 - ❤️ **Favorites & History**: Save favorite movies and view past booking history with digital access tickets.
 
@@ -45,10 +45,10 @@ It also includes a dedicated **Admin Portal** to manage movies, schedule showtim
 ### Backend (`/Server`)
 - **Runtime & Framework**: [Node.js](https://nodejs.org/) + [Express 5](https://expressjs.com/)
 - **Database**: [MongoDB](https://www.mongodb.com/) with [Mongoose](https://mongoosejs.com/)
-- **Event-Driven Background Jobs**: [Inngest](https://www.inngest.com/) (seat auto-release & Clerk user sync)
+- **Event-Driven Background Jobs**: [Inngest](https://www.inngest.com/) (seat auto-release & user sync)
 - **Authentication**: [@clerk/express](https://clerk.com/)
 - **Payments**: [Stripe SDK](https://stripe.com/) & [eSewa ePay API](https://esewa.com.np/)
-- **Email Service**: [Nodemailer](https://nodemailer.com/) via Brevo SMTP
+- **Email Service**: [Nodemailer](https://nodemailer.com/) via SMTP
 - **External Movie API**: [The Movie Database (TMDB) API](https://www.themoviedb.org/)
 
 ---
@@ -97,7 +97,7 @@ QuickShow/
 - [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) account or a local MongoDB instance
 - [Clerk](https://clerk.com/) account for authentication keys
 - [TMDB](https://www.themoviedb.org/) API Read Access Token
-- *(Optional)* [Stripe](https://stripe.com/) & [Inngest](https://www.inngest.com/) accounts for payments and workflows
+- [Stripe](https://stripe.com/), [Inngest](https://www.inngest.com/), and an SMTP provider of your choice for payments, workflows, and emails
 
 ### 2. Clone the Repository
 ```bash
@@ -179,13 +179,13 @@ STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
 STRIPE_SECRET_KEY=your_stripe_secret_key
 STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
 
-# eSewa Payment (Nepal)
-ESEWA_PRODUCT_CODE=EPAYTEST
-ESEWA_SECRET_KEY=8gBm/:&EnhH.1/q
-ESEWA_FORM_URL=https://rc-epay.esewa.com.np/api/epay/main/v2/form
-ESEWA_STATUS_URL=https://rc.esewa.com.np/api/epay/transaction/status/
+# eSewa Payment
+ESEWA_PRODUCT_CODE=your_esewa_product_code
+ESEWA_SECRET_KEY=your_esewa_secret_key
+ESEWA_FORM_URL=your_esewa_form_url
+ESEWA_STATUS_URL=your_esewa_status_url
 
-# Nodemailer / Brevo SMTP
+# SMTP Email
 SENDER_EMAIL=your_email@example.com
 SMTP_USER=your_smtp_user
 SMTP_PASS=your_smtp_password
@@ -201,10 +201,10 @@ WATCH_TOKEN_SECRET=your_custom_secret_key
 ## 🌐 Deployment Notes (Vercel)
 
 When deploying to **Vercel**:
-1. Deploy the **Server** first to get its live URL (e.g., `https://quickshow-api.vercel.app`).
-2. Add `VITE_BASE_URL=https://quickshow-api.vercel.app` to your **Client** Vercel environment variables and redeploy the client.
+1. Deploy the **Server** first to get its live URL.
+2. Set `VITE_BASE_URL` in your **Client** Vercel environment variables to the live server URL, then deploy the client.
 3. Update `CLIENT_URL` and `SERVER_URL` in the **Server** Vercel environment variables to reflect production domains.
-4. Ensure your Clerk allowed origins and Stripe/eSewa callback URLs point to your live deployment domains.
+4. Ensure your Clerk allowed origins and payment gateway callback URLs point to your live deployment domains.
 
 ---
 
